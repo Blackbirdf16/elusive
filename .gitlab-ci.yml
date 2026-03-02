@@ -1,4 +1,3 @@
-
 stages:
   - analisis
   - repo-security
@@ -20,100 +19,6 @@ variables:
 cache:
   paths:
     - .m2/repository/
-
-# ----------------------------------------------------
-# BUILD
-# ----------------------------------------------------
-
-build:python:
-  stage: build
-  image: python:3.11
-  script:
-    - echo "BUILD: Instalando dependencias Python"
-    - pip install --upgrade pip
-    - pip install -r requirements.txt
-    - echo "✓ Dependencias instaladas correctamente"
-    - python -m py_compile app.py brokenbank.py models.py utils.py loggers.py
-    - echo "✓ Sintaxis Python validada"
-  cache:
-    paths:
-      - .cache/pip
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "push"'
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-
-# ----------------------------------------------------
-# REPORT
-# ----------------------------------------------------
-
-report:security:
-  stage: report
-  image: alpine:3.20
-  script:
-    - echo ""
-    - echo "REPORTE DE SEGURIDAD"
-    - echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    - echo ""
-    - echo "Pipeline completado. Revisa los reportes de seguridad:"
-    - echo "  • SAST (Bandit): bandit-report.json"
-    - echo "  • Dependency Scanning: gl-dependency-scanning-report.json"
-    - echo "  • Secret Detection: gl-secret-detection-report.json"
-    - echo ""
-  allow_failure: true
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "push"'
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-
-# ----------------------------------------------------
-# SECURITY - SAST (Python-specific)
-# ----------------------------------------------------
-
-sast:bandit:
-  stage: security
-  image: python:3.11
-  script:
-    - echo "SAST: Ejecutando Bandit (análisis de seguridad Python)"
-    - pip install --upgrade pip
-    - pip install bandit[toml]
-    - bandit -r . -f json -o bandit-report.json || true
-    - bandit -r . -f txt
-  artifacts:
-    reports:
-      sast: bandit-report.json
-    paths:
-      - bandit-report.json
-    expire_in: 30 days
-  allow_failure: true
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "push"'
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-
-# ----------------------------------------------------
-# TEST
-# ----------------------------------------------------
-
-test:unit:
-  stage: test
-  image: python:3.11
-  script:
-    - echo "TEST: Ejecutando pruebas unitarias"
-    - pip install --upgrade pip
-    - pip install -r requirements.txt pytest pytest-cov
-    - python -m pytest test_*.py -v --cov=. --cov-report=term --cov-report=html
-    - echo "✓ Pruebas completadas"
-  coverage: '/TOTAL.*\s+(\d+%)$/'
-  artifacts:
-    paths:
-      - htmlcov/
-    reports:
-      coverage_report:
-        coverage_format: cobertura
-        path: coverage.xml
-    expire_in: 30 days
-  allow_failure: true
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "push"'
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
 # ----------------------------------------------------
 # ANALISIS
@@ -155,7 +60,7 @@ repo-security:
     - git fetch origin main --quiet || true
   script:
     - echo "REPO SECURITY / HIGIENE"
-    - echo "━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    - echo "━━━━━━━━━━━━━━━━━━━━━━━━━"
     - |
       set -e
       BASE="origin/main"
@@ -218,3 +123,93 @@ repo-baseline:
   rules:
   - if: '$CI_PIPELINE_SOURCE == "push"'
   - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
+
+# ----------------------------------------------------
+# BUILD
+# ----------------------------------------------------
+
+build:python:
+  stage: build
+  image: python:3.11
+  script:
+    - echo "BUILD: Instalando dependencias Python"
+    - pip install --upgrade pip
+    - pip install -r requirements.txt
+    - echo "✓ Dependencias instaladas correctamente"
+    - python -m py_compile app.py brokenbank.py models.py utils.py loggers.py
+    - echo "✓ Sintaxis Python validada"
+  cache:
+    paths:
+      - .cache/pip
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+# ----------------------------------------------------
+# TEST
+# ----------------------------------------------------
+
+test:unit:
+  stage: test
+  image: python:3.11
+  script:
+    - echo "TEST: Ejecutando pruebas unitarias"
+    - pip install --upgrade pip
+    - pip install -r requirements.txt pytest pytest-cov
+    - python -m pytest test_*.py -v --cov=. --cov-report=term --cov-report=html || true
+    - echo "✓ Pruebas completadas"
+  coverage: '/TOTAL.*\s+(\d+%)$/'
+  artifacts:
+    paths:
+      - htmlcov/
+    expire_in: 30 days
+  allow_failure: true
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+# ----------------------------------------------------
+# SECURITY - SAST (Python-specific)
+# ----------------------------------------------------
+
+sast:bandit:
+  stage: security
+  image: python:3.11
+  script:
+    - echo "SAST: Ejecutando Bandit (análisis de seguridad Python)"
+    - pip install --upgrade pip
+    - pip install bandit[toml]
+    - bandit -r . -f json -o bandit-report.json || true
+    - bandit -r . -f txt
+  artifacts:
+    reports:
+      sast: bandit-report.json
+    paths:
+      - bandit-report.json
+    expire_in: 30 days
+  allow_failure: true
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+# ----------------------------------------------------
+# REPORT
+# ----------------------------------------------------
+
+report:security:
+  stage: report
+  image: alpine:3.20
+  script:
+    - echo ""
+    - echo "REPORTE DE SEGURIDAD"
+    - echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    - echo ""
+    - echo "Pipeline completado. Revisa los reportes de seguridad:"
+    - echo "  • SAST (Bandit): bandit-report.json"
+    - echo "  • Dependency Scanning: gl-dependency-scanning-report.json"
+    - echo "  • Secret Detection: gl-secret-detection-report.json"
+    - echo ""
+  allow_failure: true
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
