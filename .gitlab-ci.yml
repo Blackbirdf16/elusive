@@ -43,6 +43,33 @@ build:python:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
 # ----------------------------------------------------
+# TEST
+# ----------------------------------------------------
+
+test:unit:
+  stage: test
+  image: python:3.11
+  script:
+    - echo "TEST: Ejecutando pruebas unitarias"
+    - pip install --upgrade pip
+    - pip install -r requirements.txt pytest pytest-cov
+    - python -m pytest test_*.py -v --cov=. --cov-report=term --cov-report=html
+    - echo "✓ Pruebas completadas"
+  coverage: '/TOTAL.*\s+(\d+%)$/'
+  artifacts:
+    paths:
+      - htmlcov/
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.xml
+    expire_in: 30 days
+  allow_failure: true
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+# ----------------------------------------------------
 # ANALISIS
 # ----------------------------------------------------
 
