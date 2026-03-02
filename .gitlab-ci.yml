@@ -22,6 +22,27 @@ cache:
     - .m2/repository/
 
 # ----------------------------------------------------
+# BUILD
+# ----------------------------------------------------
+
+build:python:
+  stage: build
+  image: python:3.11
+  script:
+    - echo "BUILD: Instalando dependencias Python"
+    - pip install --upgrade pip
+    - pip install -r requirements.txt
+    - echo "✓ Dependencias instaladas correctamente"
+    - python -m py_compile app.py brokenbank.py models.py utils.py loggers.py
+    - echo "✓ Sintaxis Python validada"
+  cache:
+    paths:
+      - .cache/pip
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+# ----------------------------------------------------
 # ANALISIS
 # ----------------------------------------------------
 
