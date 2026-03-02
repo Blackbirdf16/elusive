@@ -22,9 +22,9 @@ build_python:
     - python -V
     - pip install --upgrade pip
     - pip install -r requirements.txt
-    - echo "✓ Dependencias instaladas correctamente"
+    - echo "Dependencias instaladas correctamente"
     - python -m py_compile app.py brokenbank.py models.py utils.py loggers.py
-    - echo "✓ Sintaxis Python validada"
+    - echo "Sintaxis Python validada"
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
@@ -39,7 +39,7 @@ test_unit:
     - pip install -r requirements.txt
     - pip install pytest pytest-cov
     - python -m pytest -v --cov=. --cov-report=term --cov-report=html || true
-    - echo "✓ Pruebas completadas"
+    - echo "Pruebas completadas"
   coverage: '/TOTAL.*\s+(\d+%)$/'
   artifacts:
     paths:
@@ -54,7 +54,7 @@ sast_bandit:
   stage: security
   image: python:3.11
   script:
-    - echo "SAST: Ejecutando Bandit (análisis de seguridad Python)"
+    - echo "SAST: Ejecutando Bandit (analisis de seguridad Python)"
     - python -V
     - pip install --upgrade pip
     - pip install bandit[toml]
@@ -75,12 +75,10 @@ report_security:
   script:
     - echo ""
     - echo "REPORTE DE SEGURIDAD"
-    - echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    - echo ""
     - echo "Pipeline completado. Revisa los reportes de seguridad:"
-    - echo "  • SAST (Bandit): bandit-report.json"
-    - echo "  • Dependency Scanning: gl-dependency-scanning-report.json"
-    - echo "  • Secret Detection: gl-secret-detection-report.json"
+    - echo "  - SAST (Bandit): bandit-report.json"
+    - echo "  - Dependency Scanning: gl-dependency-scanning-report.json"
+    - echo "  - Secret Detection: gl-secret-detection-report.json"
     - echo ""
   allow_failure: true
   rules:
