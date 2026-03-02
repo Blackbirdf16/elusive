@@ -43,6 +43,28 @@ build:python:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
 # ----------------------------------------------------
+# REPORT
+# ----------------------------------------------------
+
+report:security:
+  stage: report
+  image: alpine:3.20
+  script:
+    - echo ""
+    - echo "REPORTE DE SEGURIDAD"
+    - echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    - echo ""
+    - echo "Pipeline completado. Revisa los reportes de seguridad:"
+    - echo "  • SAST (Bandit): bandit-report.json"
+    - echo "  • Dependency Scanning: gl-dependency-scanning-report.json"
+    - echo "  • Secret Detection: gl-secret-detection-report.json"
+    - echo ""
+  allow_failure: true
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+# ----------------------------------------------------
 # SECURITY - SAST (Python-specific)
 # ----------------------------------------------------
 
