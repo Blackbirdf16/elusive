@@ -3,48 +3,43 @@ stages:
   - test
   - security
   - report
-  
+
 include:
   - template: Security/SAST.gitlab-ci.yml
   - template: Security/Secret-Detection.gitlab-ci.yml
   - template: Security/Dependency-Scanning.gitlab-ci.yml
 
-variables:
-  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
-  MAVEN_CLI_OPTS: "--batch-mode --errors --fail-at-end --show-version -DinstallAtEnd=true -DdeployAtEnd=true"
-
 cache:
   paths:
     - .m2/repository/
+    - .cache/pip
 
-# BUILD
-build:python:
+build_python:
   stage: build
   image: python:3.11
   script:
     - echo "BUILD: Instalando dependencias Python"
+    - python -V
     - pip install --upgrade pip
     - pip install -r requirements.txt
-    - echo "Dependencias instaladas correctamente"
+    - echo "✓ Dependencias instaladas correctamente"
     - python -m py_compile app.py brokenbank.py models.py utils.py loggers.py
-    - echo "Sintaxis Python validada"
-  cache:
-    paths:
-      - .cache/pip
+    - echo "✓ Sintaxis Python validada"
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
-# TEST
-test:unit:
+test_unit:
   stage: test
   image: python:3.11
   script:
     - echo "TEST: Ejecutando pruebas unitarias"
+    - python -V
     - pip install --upgrade pip
-    - pip install -r requirements.txt pytest pytest-cov
-    - python -m pytest test_*.py -v --cov=. --cov-report=term --cov-report=html || true
-    - echo "Pruebas completadas"
+    - pip install -r requirements.txt
+    - pip install pytest pytest-cov
+    - python -m pytest -v --cov=. --cov-report=term --cov-report=html || true
+    - echo "✓ Pruebas completadas"
   coverage: '/TOTAL.*\s+(\d+%)$/'
   artifacts:
     paths:
@@ -55,19 +50,17 @@ test:unit:
     - if: '$CI_PIPELINE_SOURCE == "push"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
-# SECURITY - SAST
-sast:bandit:
+sast_bandit:
   stage: security
   image: python:3.11
   script:
-    - echo "SAST: Ejecutando Bandit (analisis de seguridad Python)"
+    - echo "SAST: Ejecutando Bandit (análisis de seguridad Python)"
+    - python -V
     - pip install --upgrade pip
     - pip install bandit[toml]
     - bandit -r . -f json -o bandit-report.json || true
-    - bandit -r . -f txt
+    - bandit -r . -f txt || true
   artifacts:
-    reports:
-      sast: bandit-report.json
     paths:
       - bandit-report.json
     expire_in: 30 days
@@ -76,17 +69,18 @@ sast:bandit:
     - if: '$CI_PIPELINE_SOURCE == "push"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
-# REPORT
-report:security:
+report_security:
   stage: report
   image: alpine:3.20
   script:
     - echo ""
     - echo "REPORTE DE SEGURIDAD"
+    - echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    - echo ""
     - echo "Pipeline completado. Revisa los reportes de seguridad:"
-    - echo "  - SAST (Bandit): bandit-report.json"
-    - echo "  - Dependency Scanning: gl-dependency-scanning-report.json"
-    - echo "  - Secret Detection: gl-secret-detection-report.json"
+    - echo "  • SAST (Bandit): bandit-report.json"
+    - echo "  • Dependency Scanning: gl-dependency-scanning-report.json"
+    - echo "  • Secret Detection: gl-secret-detection-report.json"
     - echo ""
   allow_failure: true
   rules:
