@@ -14,34 +14,43 @@ cache:
     - .m2/repository/
     - .cache/pip
 
+# ----------------------------------------------------
+# BUILD
+# ----------------------------------------------------
 build_python:
   stage: build
   image: python:3.11
-  script:
-    - echo "BUILD: Installing Python dependencies"
-    - python -V
-    - pip install --upgrade pip
-    - pip install -r requirements.txt
-    - echo "Dependencies installed"
-    - python -m py_compile app.py brokenbank.py models.py utils.py loggers.py
-    - echo "Python syntax validated"
+  script: |
+    set -e
+    echo "BUILD: Instalando dependencias Python"
+    python -V
+    pip install --upgrade pip
+    pip install -r requirements.txt
+    echo "✓ Dependencias instaladas correctamente"
+    python -m py_compile app.py brokenbank.py models.py utils.py loggers.py
+    echo "✓ Sintaxis Python validada"
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
+# ----------------------------------------------------
+# TEST
+# ----------------------------------------------------
 test_unit:
   stage: test
   image: python:3.11
-  script:
-    - echo "TEST: Running unit tests"
-    - python -V
-    - pip install --upgrade pip
-    - pip install -r requirements.txt
-    - pip install pytest pytest-cov
-    - python -m pytest -v --cov=. --cov-report=term --cov-report=html || true
-    - echo "Tests completed"
+  script: |
+    set -e
+    echo "TEST: Ejecutando pruebas unitarias"
+    python -V
+    pip install --upgrade pip
+    pip install -r requirements.txt
+    pip install pytest pytest-cov
+    python -m pytest -v --cov=. --cov-report=term --cov-report=html || true
+    echo "✓ Pruebas completadas"
   coverage: '/TOTAL.*\s+(\d+%)$/'
   artifacts:
+    when: always
     paths:
       - htmlcov/
     expire_in: 30 days
@@ -50,17 +59,24 @@ test_unit:
     - if: '$CI_PIPELINE_SOURCE == "push"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
+# ----------------------------------------------------
+# SECURITY - Python Bandit (extra SAST evidence)
+# (GitLab template SAST also runs; this is fine for class evidence.)
+# ----------------------------------------------------
 sast_bandit:
   stage: security
   image: python:3.11
-  script:
-    - echo "SAST: Running Bandit security analysis"
-    - python -V
-    - pip install --upgrade pip
-    - pip install bandit[toml]
-    - bandit -r . -f json -o bandit-report.json || true
-    - bandit -r . -f txt || true
+  script: |
+    set +e
+    echo "SAST: Ejecutando Bandit (análisis de seguridad Python)"
+    python -V
+    pip install --upgrade pip
+    pip install "bandit[toml]"
+    bandit -r . -f json -o bandit-report.json
+    bandit -r . -f txt || true
+    exit 0
   artifacts:
+    when: always
     paths:
       - bandit-report.json
     expire_in: 30 days
@@ -69,17 +85,23 @@ sast_bandit:
     - if: '$CI_PIPELINE_SOURCE == "push"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
+# ----------------------------------------------------
+# REPORT (human-readable summary)
+# ----------------------------------------------------
 report_security:
   stage: report
   image: alpine:3.20
-  script:
-    - echo ""
-    - echo "SECURITY REPORT"
-    - echo "Pipeline completed. Check security reports:"
-    - echo "  - SAST (Bandit): bandit-report.json"
-    - echo "  - Dependency Scanning: gl-dependency-scanning-report.json"
-    - echo "  - Secret Detection: gl-secret-detection-report.json"
-    - echo ""
+  script: |
+    echo ""
+    echo "REPORTE DE SEGURIDAD"
+    echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    echo ""
+    echo "Pipeline completado. Revisa los reportes de seguridad:"
+    echo "  • SAST (Bandit extra): bandit-report.json"
+    echo "  • SAST (GitLab template): gl-sast-report.json (Artifacts/Reports)"
+    echo "  • Dependency Scanning: gl-dependency-scanning-report.json (Artifacts/Reports)"
+    echo "  • Secret Detection: gl-secret-detection-report.json (Artifacts/Reports)"
+    echo ""
   allow_failure: true
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push"'
