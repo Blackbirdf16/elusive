@@ -3,8 +3,10 @@ stages:
   - analisis
   - repo-security
   - repo-baseline
+  - build
   - test
   - security
+  - report
   
 include:
   - template: Security/SAST.gitlab-ci.yml
