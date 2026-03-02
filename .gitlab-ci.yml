@@ -43,6 +43,30 @@ build:python:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
 # ----------------------------------------------------
+# SECURITY - SAST (Python-specific)
+# ----------------------------------------------------
+
+sast:bandit:
+  stage: security
+  image: python:3.11
+  script:
+    - echo "SAST: Ejecutando Bandit (análisis de seguridad Python)"
+    - pip install --upgrade pip
+    - pip install bandit[toml]
+    - bandit -r . -f json -o bandit-report.json || true
+    - bandit -r . -f txt
+  artifacts:
+    reports:
+      sast: bandit-report.json
+    paths:
+      - bandit-report.json
+    expire_in: 30 days
+  allow_failure: true
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+# ----------------------------------------------------
 # TEST
 # ----------------------------------------------------
 
