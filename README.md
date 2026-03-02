@@ -33,3 +33,5 @@ El sistema se compone de los siguientes módulos principales:
 Security Diff es una propuesta de análisis diferencial de seguridad aplicada a Pull Requests en entornos DevOps.  
 
 El objetivo es evaluar cómo los cambios introducidos en el código afectan la superficie de ataque, las fronteras de confianza y los permisos del sistema, proporcionando un resumen claro del impacto en seguridad antes de integrar los cambios en producción.
+
+Commit to lori-sast
