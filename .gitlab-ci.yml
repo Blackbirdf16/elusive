@@ -18,13 +18,13 @@ build_python:
   stage: build
   image: python:3.11
   script:
-    - echo "BUILD: Instalando dependencias Python"
+    - echo "BUILD: Installing Python dependencies"
     - python -V
     - pip install --upgrade pip
     - pip install -r requirements.txt
-    - echo "Dependencias instaladas correctamente"
+    - echo "Dependencies installed"
     - python -m py_compile app.py brokenbank.py models.py utils.py loggers.py
-    - echo "Sintaxis Python validada"
+    - echo "Python syntax validated"
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
@@ -33,13 +33,13 @@ test_unit:
   stage: test
   image: python:3.11
   script:
-    - echo "TEST: Ejecutando pruebas unitarias"
+    - echo "TEST: Running unit tests"
     - python -V
     - pip install --upgrade pip
     - pip install -r requirements.txt
     - pip install pytest pytest-cov
     - python -m pytest -v --cov=. --cov-report=term --cov-report=html || true
-    - echo "Pruebas completadas"
+    - echo "Tests completed"
   coverage: '/TOTAL.*\s+(\d+%)$/'
   artifacts:
     paths:
@@ -54,7 +54,7 @@ sast_bandit:
   stage: security
   image: python:3.11
   script:
-    - echo "SAST: Ejecutando Bandit (analisis de seguridad Python)"
+    - echo "SAST: Running Bandit security analysis"
     - python -V
     - pip install --upgrade pip
     - pip install bandit[toml]
@@ -74,8 +74,8 @@ report_security:
   image: alpine:3.20
   script:
     - echo ""
-    - echo "REPORTE DE SEGURIDAD"
-    - echo "Pipeline completado. Revisa los reportes de seguridad:"
+    - echo "SECURITY REPORT"
+    - echo "Pipeline completed. Check security reports:"
     - echo "  - SAST (Bandit): bandit-report.json"
     - echo "  - Dependency Scanning: gl-dependency-scanning-report.json"
     - echo "  - Secret Detection: gl-secret-detection-report.json"
