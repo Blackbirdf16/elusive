@@ -12,6 +12,7 @@ image: python:3.12-slim
 
 variables:
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  SAST_STAGE: "security"
 
 cache:
   paths:
@@ -41,6 +42,25 @@ analisis:
     - git diff --name-only origin/main...HEAD | sed 's/^/  • /' || echo "  • No hay cambios detectados"
     - echo ""
     - echo "Análisis completado"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
+
+# ----------------------------------------------------
+# SECURITY (SAST + PYTHON SECURITY JOBS)
+# ----------------------------------------------------
+
+bandit:
+  stage: security
+  script:
+    - python -V
+    - pip install --upgrade pip
+    - pip install bandit
+    - bandit -r . -x .venv,venv,.git,.cache,__pycache__,.pytest_cache -ll -f txt -o bandit-report.txt
+  artifacts:
+    when: always
+    paths:
+      - bandit-report.txt
   rules:
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
