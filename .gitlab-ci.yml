@@ -65,6 +65,22 @@ bandit:
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
 
+pylint:
+  stage: security
+  script:
+    - python -V
+    - pip install --upgrade pip
+    - pip install pylint
+    - echo "Ejecutando Pylint..."
+    - pylint $(find . -name "*.py" -not -path "./.venv/*" -not -path "./venv/*") --output-format=text | tee pylint-report.txt || true
+  artifacts:
+    when: always
+    paths:
+      - pylint-report.txt
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
+
 # ----------------------------------------------------
 # REPO SECURITY (COMPROBACIÓN MANUAL DE SECRETOS)
 # ----------------------------------------------------
