@@ -1,25 +1,30 @@
+include:
+  - template: Jobs/SAST.gitlab-ci.yml
+
 stages:
   - analisis
+  - security
+  - test
   - repo-security
   - repo-baseline
 
+image: python:3.12-slim
+
 variables:
-  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
-  MAVEN_CLI_OPTS: "--batch-mode --errors --fail-at-end --show-version -DinstallAtEnd=true -DdeployAtEnd=true"
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
 
 cache:
   paths:
-    - .m2/repository/
+    - .cache/pip
 
 # ----------------------------------------------------
 # ANALISIS
 # ----------------------------------------------------
-
 analisis:
   stage: analisis
   script:
-    - echo "ANÁLISIS DE CAMBIOS"
-    - echo "━━━━━━━━━━━━━━━━━━━━━━━━"
+    - echo "ANÁLISIS DE CAMBIOS (ENTORNO PYTHON)"
+    - echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     - |
       if [ "$CI_PIPELINE_SOURCE" = "push" ]; then
         echo "Push a main: $CI_COMMIT_SHORT_SHA"
@@ -32,6 +37,7 @@ analisis:
     - echo ""
     - echo "ARCHIVOS MODIFICADOS:"
     - echo "──────────────────────"
+    - apt-get update && apt-get install -y git
     - git diff --name-only origin/main...HEAD | sed 's/^/  • /' || echo "  • No hay cambios detectados"
     - echo ""
     - echo "Análisis completado"
@@ -40,9 +46,8 @@ analisis:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
 
 # ----------------------------------------------------
-# REPO SECURITY (COMPROBACIÓN DE SECRETOS REVELADOS)
+# REPO SECURITY (COMPROBACIÓN MANUAL DE SECRETOS)
 # ----------------------------------------------------
-
 repo-security:
   stage: repo-security
   image: alpine:3.20
@@ -85,7 +90,6 @@ repo-security:
 # ----------------------------------------------------
 # REPO BASELINE (AVISOS DE BUENAS PRÁCTICAS)
 # ----------------------------------------------------
-
 repo-baseline:
   stage: repo-baseline
   script:
@@ -94,13 +98,11 @@ repo-baseline:
     - echo "──────────────────────────────────"
     - |
       warn=0
-
-      [ -f "SECURITY.md" ] || { echo "Falta SECURITY.md (canal de reporte de vulnerabilidades)"; warn=1; }
+      [ -f "SECURITY.md" ] || { echo "Falta SECURITY.md"; warn=1; }
       [ -f ".gitignore" ] || { echo "Falta .gitignore"; warn=1; }
 
       if [ ! -f "CODEOWNERS" ] && [ ! -f ".github/CODEOWNERS" ] && [ ! -f ".gitlab/CODEOWNERS" ] && [ ! -f "docs/CODEOWNERS" ]; then
-        echo "Falta CODEOWNERS (control de revisiones por área)"
-        warn=1
+        echo "Falta CODEOWNERS"; warn=1;
       fi
 
       echo ""
@@ -109,8 +111,6 @@ repo-baseline:
       else
         echo "Baseline OK."
       fi
-
-      exit 0
   rules:
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
