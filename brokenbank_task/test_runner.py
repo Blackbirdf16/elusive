@@ -2,8 +2,8 @@ import random
 import threading
 import time
 
-from loggers import get_logger, logged
-from brokenbank import BrokenBank
+from logger.loggers import get_logger, logged
+from brokenbank_task.brokenbank import BrokenBank
 
 # Loggers del runner (opcional, útil para ver qué hilo hace qué)
 runner_logger = get_logger(name="runner", task="test_runner", log_dir="logs")

@@ -2,7 +2,6 @@ from Event import Event
 from Registry import Registry
 from monitor import Monitor
 
-
 def main():
     # Crear el registro y la regla a comprobar
     log = Registry()
