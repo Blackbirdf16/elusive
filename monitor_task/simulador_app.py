@@ -1,53 +1,59 @@
+import time
+import random
 from Event import Event
 from Registry import Registry
-from monitor import Monitor
+from Monitor import Monitor
 
-def main():
-    # Crear el registro y la regla a comprobar
-    log = Registry()
-    rules = [("LOGIN", "LOGOUT", 1000)]
 
-    # Crear el monitor en modo batch
-    monitor = Monitor(log, rules)
+class SimuladorApp:
 
-    # Añadir eventos de prueba
-    e1 = Event("device_1", "LOGIN")
-    e1.timestamp = 1000
-    log.add_event(e1)
+    def __init__(self):
 
-    e2 = Event("device_1", "LOGOUT")
-    e2.timestamp = 1500
-    log.add_event(e2)
+        self.log = Registry()
 
-    e3 = Event("device_2", "LOGIN")
-    e3.timestamp = 3000
-    log.add_event(e3)
+        # reglas
+        self.reglas = [
+            ("LOGIN", "LOGOUT", 500),
+            ("CONNECT", "DISCONNECT", 300)
+        ]
 
-    e4 = Event("device_2", "LOGOUT")
-    e4.timestamp = 4505
-    log.add_event(e4)
+        self.monitor = Monitor(self.log, self.reglas)
 
-    # Ejecutar la comprobación batch
-    monitor.start()
+    def generar_evento(self):
 
-    print("\n--- Real-time monitoring ---")
+        dispositivos = ["device1", "device2", "device3"]
 
-    # Crear un segundo registro para la prueba en tiempo real
-    realtime_log = Registry()
-    realtime_monitor = Monitor(realtime_log, rules)
+        tipos = [
+            "LOGIN",
+            "LOGOUT",
+            "CONNECT",
+            "DISCONNECT",
+            "DATA"
+        ]
 
-    # Activar la monitorización en tiempo real
-    realtime_monitor.start_realtime()
-    realtime_monitor.start()
+        device = random.choice(dispositivos)
+        tipo = random.choice(tipos)
 
-    # Añadir eventos en tiempo real
-    r1 = Event("device_3", "LOGIN")
-    r1.timestamp = 5000
-    realtime_log.add_event(r1)
+        event = Event(device, tipo)
 
-    r2 = Event("device_3", "LOGOUT")
-    r2.timestamp = 5800
-    realtime_log.add_event(r2)
+        self.log.add_event(event)
 
-    # Detener la monitorización en tiempo real
-    realtime_monitor.stop_realtime()
+        print(f"[APP] Evento generado: {tipo} - {device}")
+
+    def run(self):
+
+        # activar monitor en tiempo real
+        self.monitor.start_real_time()
+
+        for _ in range(15):
+
+            self.generar_evento()
+
+            time.sleep(random.uniform(0.5, 1.5))
+
+
+if __name__ == "__main__":
+
+    app = SimuladorApp()
+
+    app.run()
