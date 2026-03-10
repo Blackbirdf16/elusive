@@ -1,4 +1,4 @@
-from loggers import get_logger, logged, log_event
+from logger.loggers import get_logger, logged, log_event
 
 app_logger = get_logger(
     name="app",
