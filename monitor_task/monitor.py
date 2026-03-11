@@ -1,36 +1,63 @@
 import time
+import logging
 from typing import List, Tuple
+
 from Registry import Registry
 from Event import Event
 
+from logger.loggers import get_logger, log_event
+
 
 class Monitor:
+
     def __init__(self, log: Registry, reglas: List[Tuple[str, str, int]], frequency: int = 2):
-        """
-        log: registro de eventos
-        reglas: lista de reglas (evento1, evento2, tiempo_max)
-        frequency: tiempo entre consultas
-        """
+
         self.log = log
         self.reglas = reglas
         self.frequency = frequency
         self.running = False
 
+        # Logger específico del monitor
+        self.logger = get_logger(
+            name="monitor",
+            task="event_monitor"
+        )
+
+        log_event(
+            self.logger,
+            "monitor.initialized",
+            {
+                "rules": reglas,
+                "frequency": frequency
+            }
+        )
+
     # -------------------------
-    # MODO BASE (análisis periódico)
+    # MODO BASE
     # -------------------------
 
     def start(self):
+
         self.running = True
-        print("[Monitor] Iniciado")
+
+        log_event(
+            self.logger,
+            "monitor.started",
+            {"frequency": self.frequency}
+        )
 
         while self.running:
             self.verificar_reglas()
             time.sleep(self.frequency)
 
     def stop(self):
+
         self.running = False
-        print("[Monitor] Detenido")
+
+        log_event(
+            self.logger,
+            "monitor.stopped"
+        )
 
     # -------------------------
     # VERIFICACIÓN DE REGLAS
@@ -38,12 +65,10 @@ class Monitor:
 
     def verificar_reglas(self):
 
-        # ordenar eventos por timestamp
         eventos = sorted(self.log.events, key=lambda e: e.timestamp)
 
         for evento1, evento2, tiempo_max in self.reglas:
 
-            # recorrer eventos buscando evento1
             for i, e1 in enumerate(eventos):
 
                 if e1.event_type != evento1:
@@ -52,6 +77,7 @@ class Monitor:
                 encontrado = False
 
                 for j in range(i + 1, len(eventos)):
+
                     e2 = eventos[j]
 
                     if e2.event_type == evento2:
@@ -59,20 +85,50 @@ class Monitor:
                         diferencia = e2.timestamp - e1.timestamp
 
                         if diferencia <= tiempo_max:
-                            encontrado = True
-                        else:
-                            print("[!] Violación de regla:")
-                            print(
-                                f"{evento1} -> {evento2} excede tiempo máximo "
-                                f"({diferencia} > {tiempo_max})"
+
+                            log_event(
+                                self.logger,
+                                "rule.satisfied",
+                                {
+                                    "rule": f"{evento1}->{evento2}",
+                                    "device": e1.device_id,
+                                    "time_diff": diferencia
+                                },
+                                logging.DEBUG
                             )
+
+                            encontrado = True
+
+                        else:
+
+                            log_event(
+                                self.logger,
+                                "rule.violation.timeout",
+                                {
+                                    "rule": f"{evento1}->{evento2}",
+                                    "device": e1.device_id,
+                                    "event1_time": e1.timestamp,
+                                    "event2_time": e2.timestamp,
+                                    "time_diff": diferencia,
+                                    "max_allowed": tiempo_max
+                                },
+                                logging.WARNING
+                            )
+
                         break
 
                 if not encontrado:
-                    print("[!] Violación de regla:")
-                    print(
-                        f"Evento {evento1} en t={e1.timestamp} "
-                        f"no tiene {evento2} dentro de {tiempo_max}"
+
+                    log_event(
+                        self.logger,
+                        "rule.violation.missing_event",
+                        {
+                            "rule": f"{evento1}->{evento2}",
+                            "device": e1.device_id,
+                            "event1_time": e1.timestamp,
+                            "max_wait": tiempo_max
+                        },
+                        logging.WARNING
                     )
 
     # -------------------------
@@ -80,19 +136,34 @@ class Monitor:
     # -------------------------
 
     def start_real_time(self):
-        """
-        Se registra como observador del Registry
-        """
-        print("[Monitor] Monitorización en tiempo real activada")
+
+        log_event(
+            self.logger,
+            "monitor.realtime.started"
+        )
+
         self.log.register_observer(self.on_new_event)
 
     def stop_real_time(self):
+
         self.log.unregister_observer(self.on_new_event)
-        print("[Monitor] Monitorización en tiempo real detenida")
+
+        log_event(
+            self.logger,
+            "monitor.realtime.stopped"
+        )
 
     def on_new_event(self, event: Event):
-        """
-        Callback que recibe nuevos eventos del Registry
-        """
-        print(f"[Monitor] Nuevo evento recibido: {event.event_type}")
+
+        log_event(
+            self.logger,
+            "event.received",
+            {
+                "device": event.device_id,
+                "event_type": event.event_type,
+                "timestamp": event.timestamp
+            },
+            logging.INFO
+        )
+
         self.verificar_reglas()
