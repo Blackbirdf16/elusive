@@ -1,62 +1,195 @@
+import time
+from typing import List, Tuple, Dict
+
+from Registry import Registry
+from Event import Event
+
+from secure_logger import SecureLogger, trace, generate_correlation_id
+
+
 class Monitor:
-    def __init__(self, log, rules, frequency=1):
-        # Registro de eventos a monitorizar
+
+    def __init__(self, log: Registry, reglas: List[Tuple[str, str, int]], frequency: int = 5):
+
         self.log = log
-        # Reglas temporales a comprobar
-        self.rules = rules
-        # Frecuencia de comprobación
+        self.reglas = reglas
         self.frequency = frequency
+        self.running = False
 
-    def get_sorted_events(self):
-        # Ordenar los eventos por timestamp
-        return sorted(self.log.events, key=lambda event: event.timestamp)
+        # Logger funcional del monitor
+        self.logger = SecureLogger("monitor_logger", "monitor.log")
 
-    def verify_rules(self):
-        # Verificar cada regla sobre los eventos ordenados
-        events = self.get_sorted_events()
+        # Logger de seguridad (violaciones)
+        self.security_logger = SecureLogger("monitor_security", "monitor_security.log")
 
-        for rule in self.rules:
-            event1, event2, max_time = rule
+        # Logger de trazas
+        self.trace_logger = SecureLogger("monitor_trace", "monitor_trace.log")
 
-            for i in range(len(events)):
-                if events[i].event_type == event1:
-                    found = False
+        # Eventos pendientes por regla
+        self.pending: Dict[Tuple[str, str, int], List[Event]] = {
+            regla: [] for regla in reglas
+        }
 
-                    for j in range(i + 1, len(events)):
-                        if events[j].event_type == event2:
-                            time_diff = events[j].timestamp - events[i].timestamp
+        generate_correlation_id()
 
-                            if time_diff <= max_time:
-                                found = True
-                            else:
-                                print(
-                                    f"Violation of rule ({event1}, {event2}, {max_time}): "
-                                    f"{event1} at t={events[i].timestamp} from device {events[i].device_id}, "
-                                    f"but {event2} arrived too late at t={events[j].timestamp} "
-                                    f"from device {events[j].device_id}"
-                                )
-                                found = True
-                            break
+        self.logger.info(
+            "Monitor inicializado",
+            {
+                "rules": reglas,
+                "frequency": frequency
+            }
+        )
 
-                    if not found:
-                        print(
-                            f"Violation of rule ({event1}, {event2}, {max_time}): "
-                            f"{event1} at t={events[i].timestamp} from device {events[i].device_id}, "
-                            f"but no following {event2} was found in time"
+    # -------------------------
+    # MODO BASE
+    # -------------------------
+
+    @trace(logger=SecureLogger("monitor_trace", "monitor_trace.log"))
+    def start(self):
+
+        self.running = True
+
+        self.logger.info(
+            "Monitor iniciado",
+            {"frequency": self.frequency}
+        )
+
+        while self.running:
+            self.check_timeouts()
+            time.sleep(self.frequency)
+
+    def stop(self):
+
+        self.running = False
+
+        self.logger.info("Monitor detenido")
+
+    # -------------------------
+    # COMPROBACIÓN DE TIMEOUTS
+    # -------------------------
+
+    def check_timeouts(self):
+
+        if not self.log.events:
+            return
+
+        # tiempo actual (último evento del log)
+        now = max(e.timestamp for e in self.log.events)
+
+        for regla in self.reglas:
+
+            evento1, evento2, tiempo_max = regla
+
+            pendientes = self.pending[regla]
+
+            for e1 in pendientes[:]:
+
+                if now - e1.timestamp > tiempo_max:
+
+                    self.security_logger.warning(
+                        "Violacion de regla: evento esperado no encontrado",
+                        {
+                            "rule": f"{evento1}->{evento2}",
+                            "device": e1.device_id,
+                            "event1_time": e1.timestamp,
+                            "max_wait": tiempo_max
+                        }
+                    )
+
+                    pendientes.remove(e1)
+
+    # -------------------------
+    # MODO TIEMPO REAL
+    # -------------------------
+
+    def start_real_time(self):
+
+        self.logger.info("Monitorizacion en tiempo real activada")
+
+        self.log.register_observer(self.on_new_event)
+
+    def stop_real_time(self):
+
+        self.log.unregister_observer(self.on_new_event)
+
+        self.logger.info("Monitorizacion en tiempo real detenida")
+
+    # -------------------------
+    # CALLBACK DE EVENTOS
+    # -------------------------
+
+    @trace(logger=SecureLogger("monitor_trace", "monitor_trace.log"))
+    def on_new_event(self, event: Event):
+
+        self.logger.info(
+            "Evento recibido",
+            {
+                "device": event.device_id,
+                "event_type": event.event_type,
+                "timestamp": event.timestamp
+            }
+        )
+
+        for regla in self.reglas:
+
+            evento1, evento2, tiempo_max = regla
+            pendientes = self.pending[regla]
+
+            # -------------------------
+            # Si llega evento A
+            # -------------------------
+            if event.event_type == evento1:
+
+                pendientes.append(event)
+
+                self.logger.info(
+                    "Evento inicial registrado",
+                    {
+                        "rule": f"{evento1}->{evento2}",
+                        "device": event.device_id,
+                        "event_time": event.timestamp
+                    }
+                )
+
+            # -------------------------
+            # Si llega evento B
+            # -------------------------
+            elif event.event_type == evento2:
+
+                for e1 in pendientes[:]:
+
+                    diferencia = event.timestamp - e1.timestamp
+
+                    if diferencia <= tiempo_max:
+
+                        self.logger.info(
+                            "Regla cumplida",
+                            {
+                                "rule": f"{evento1}->{evento2}",
+                                "device": e1.device_id,
+                                "event1_time": e1.timestamp,
+                                "event2_time": event.timestamp,
+                                "time_diff": diferencia
+                            }
                         )
 
-    def start(self):
-        # Iniciar la verificación batch
-        self.verify_rules()
+                        pendientes.remove(e1)
 
-    def process_event(self, event):
-        # Mostrar la llegada de un nuevo evento
-        print(f"New event received: {event.event_type} at t={event.timestamp}")
+                    else:
 
-    def start_realtime(self):
-        # Registrar el monitor como observador
-        self.log.register_observer(self.process_event)
+                        self.security_logger.warning(
+                            "Violacion de regla: timeout excedido",
+                            {
+                                "rule": f"{evento1}->{evento2}",
+                                "device": e1.device_id,
+                                "event1_time": e1.timestamp,
+                                "event2_time": event.timestamp,
+                                "time_diff": diferencia,
+                                "max_allowed": tiempo_max
+                            }
+                        )
 
-    def stop_realtime(self):
-        # Eliminar el monitor de los observadores
-        self.log.unregister_observer(self.process_event)
+                        pendientes.remove(e1)
+
+        # comprobar si hay timeouts pendientes
+        self.check_timeouts()
