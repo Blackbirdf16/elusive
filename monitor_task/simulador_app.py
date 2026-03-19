@@ -1,53 +1,97 @@
+import time
+
 from Event import Event
 from Registry import Registry
-from monitor import Monitor
+from Monitor import Monitor
 
-def main():
-    # Crear el registro y la regla a comprobar
-    log = Registry()
-    rules = [("LOGIN", "LOGOUT", 1000)]
 
-    # Crear el monitor en modo batch
-    monitor = Monitor(log, rules)
+class SimuladorApp:
 
-    # Añadir eventos de prueba
-    e1 = Event("device_1", "LOGIN")
-    e1.timestamp = 1000
-    log.add_event(e1)
+    def __init__(self):
 
-    e2 = Event("device_1", "LOGOUT")
-    e2.timestamp = 1500
-    log.add_event(e2)
+        self.log = Registry()
 
-    e3 = Event("device_2", "LOGIN")
-    e3.timestamp = 3000
-    log.add_event(e3)
+        # Reglas del monitor
+        self.reglas = [
+            ("LOGIN", "LOGOUT", 500),
+            ("CONNECT", "DISCONNECT", 300)
+        ]
 
-    e4 = Event("device_2", "LOGOUT")
-    e4.timestamp = 4505
-    log.add_event(e4)
+        self.monitor = Monitor(self.log, self.reglas)
 
-    # Ejecutar la comprobación batch
-    monitor.start()
+    def crear_evento(self, device, tipo, timestamp=None):
 
-    print("\n--- Real-time monitoring ---")
+        event = Event(device, tipo)
 
-    # Crear un segundo registro para la prueba en tiempo real
-    realtime_log = Registry()
-    realtime_monitor = Monitor(realtime_log, rules)
+        if timestamp is not None:
+            event.timestamp = timestamp
 
-    # Activar la monitorización en tiempo real
-    realtime_monitor.start_realtime()
-    realtime_monitor.start()
+        self.log.add_event(event)
 
-    # Añadir eventos en tiempo real
-    r1 = Event("device_3", "LOGIN")
-    r1.timestamp = 5000
-    realtime_log.add_event(r1)
+        print(f"[APP] Evento generado: {tipo} - {device} - t={event.timestamp}")
 
-    r2 = Event("device_3", "LOGOUT")
-    r2.timestamp = 5800
-    realtime_log.add_event(r2)
+    def escenario_correcto(self):
+        """
+        Regla cumplida
+        LOGIN -> LOGOUT dentro del tiempo
+        """
 
-    # Detener la monitorización en tiempo real
-    realtime_monitor.stop_realtime()
+        print("\n========== ESCENARIO CORRECTO ==========")
+
+        self.crear_evento("device1", "LOGIN", 1000)
+        self.crear_evento("device1", "LOGOUT", 1200)
+
+        time.sleep(1)
+
+    def escenario_timeout(self):
+        """
+        LOGOUT llega demasiado tarde
+        """
+
+        print("\n========== ESCENARIO TIMEOUT ==========")
+
+        self.crear_evento("device2", "LOGIN", 2000)
+        self.crear_evento("device2", "LOGOUT", 3000)
+
+        time.sleep(1)
+
+    def escenario_evento_faltante(self):
+        """
+        LOGIN sin LOGOUT posterior
+        """
+
+        print("\n========== ESCENARIO EVENTO FALTANTE ==========")
+
+        self.crear_evento("device3", "LOGIN", 4000)
+        self.crear_evento("device3", "DATA", 4600)
+
+        time.sleep(1)
+
+    def escenario_secuencia_incorrecta(self):
+        """
+        Evento incorrecto entre medio
+        """
+
+        print("\n========== ESCENARIO SECUENCIA INCORRECTA ==========")
+
+        self.crear_evento("device4", "CONNECT", 5000)
+        self.crear_evento("device4", "DATA", 5050)
+        self.crear_evento("device4", "DISCONNECT", 5400)
+
+        time.sleep(1)
+
+    def run_tests(self):
+
+        print("\n========== EJECUTANDO ESCENARIOS ==========")
+
+        self.monitor.start_real_time()
+
+        self.escenario_correcto()
+        self.escenario_timeout()
+        self.escenario_evento_faltante()
+        self.escenario_secuencia_incorrecta()
+
+
+if __name__ == "__main__":
+    app = SimuladorApp()
+    app.run_tests()
