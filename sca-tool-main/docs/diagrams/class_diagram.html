@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCA Tool Class Diagram</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page-bg: #eef2f6;
+    --frame-bg: #ffffff;
+    --frame-border: #cfd8e3;
+    --text: #1d2733;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: var(--page-bg);
+    color: var(--text);
+  }
+
+  header {
+    padding: 20px 24px 8px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 8px 0 0;
+    font-size: 14px;
+  }
+
+  main {
+    padding: 16px 24px 24px;
+  }
+
+  .frame {
+    background: var(--frame-bg);
+    border: 1px solid var(--frame-border);
+    border-radius: 12px;
+    padding: 16px;
+    overflow: auto;
+    box-shadow: 0 8px 24px rgba(16, 24, 40, 0.08);
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  @media print {
+    body {
+      background: #fff;
+    }
+
+    header, main {
+      padding: 0;
+    }
+
+    .frame {
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      padding: 0;
+    }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>SCA Tool Class Diagram</h1>
+  <p>Vector HTML wrapper around the PlantUML SVG export for crisp zooming and printing.</p>
+</header>
+<main>
+  <div class="frame">
+    <img src="SCA_Tool_Class_Diagram.svg" alt="SCA Tool class diagram">
+  </div>
+</main>
+</body>
+</html>

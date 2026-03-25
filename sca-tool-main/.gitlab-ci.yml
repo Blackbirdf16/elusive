@@ -1,0 +1,71 @@
+stages:
+  - validate
+  - test
+  - security
+  - report
+
+default:
+  image: python:3.11
+  before_script:
+    - python --version
+    - pip install --upgrade pip
+    - pip install -r requirements.txt
+
+cache:
+  paths:
+    - .cache/pip
+
+validate_syntax:
+  stage: validate
+  script:
+    - echo "Validating Python syntax..."
+    - python -m compileall .
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+
+unit_tests:
+  stage: test
+  script:
+    - echo "Running pytest..."
+    - pytest -q
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+
+sca_console_scan:
+  stage: security
+  script:
+    - echo "Running console SCA scan (informational)..."
+    - python main.py . --format console --top 10 || true
+    - echo "Running fail-on-severity gate check (HIGH threshold)..."
+    - python main.py . --format console --fail-on-severity HIGH || true
+    - echo "Security scan complete - review findings above."
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+
+sca_reports:
+  stage: report
+  script:
+    - mkdir -p outputs
+    - echo "Generating JSON, CSV, SARIF, and HTML reports..."
+    - python main.py . --format json --output outputs/report.json || true
+    - python main.py . --format csv --output outputs/report.csv || true
+    - python main.py . --format sarif --output outputs/report.sarif || true
+    - python main.py . --format html --output outputs/report.html || true
+  artifacts:
+    when: always
+    paths:
+      - outputs/report.json
+      - outputs/report.csv
+      - outputs/report.sarif
+      - outputs/report.html
+    expire_in: 1 week
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'

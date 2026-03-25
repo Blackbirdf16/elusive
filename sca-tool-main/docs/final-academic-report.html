@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modular SCA Tool – Academic Project Report</title>
+<style>
+  /* ── Base ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: "Georgia", "Times New Roman", serif;
+    font-size: 11.5pt;
+    line-height: 1.6;
+    color: #1a1a1a;
+    background: #fff;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 40px 44px;
+  }
+
+  /* ── Typography ── */
+  h1 { font-size: 22pt; font-weight: bold; margin-bottom: 6px; }
+  h2 { font-size: 14pt; font-weight: bold; margin-top: 28px; margin-bottom: 10px;
+       border-bottom: 1.5px solid #333; padding-bottom: 4px; }
+  h3 { font-size: 12pt; font-weight: bold; margin-top: 20px; margin-bottom: 6px; }
+  p  { margin-bottom: 10px; text-align: justify; }
+  ul, ol { margin: 8px 0 10px 28px; }
+  li { margin-bottom: 5px; }
+  code {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 9.5pt;
+    background: #f4f4f4;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    padding: 1px 5px;
+  }
+  pre {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 9pt;
+    background: #f7f7f7;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 12px 16px;
+    margin: 12px 0 16px;
+    overflow-x: auto;
+    line-height: 1.5;
+  }
+  pre code { background: none; border: none; padding: 0; font-size: inherit; }
+  strong { font-weight: bold; }
+  em { font-style: italic; }
+
+  /* ── Title page ── */
+  .title-page {
+    text-align: center;
+    padding: 44px 0 36px;
+    border-bottom: 2px solid #333;
+    margin-bottom: 28px;
+  }
+  .title-page .course-label {
+    font-size: 10pt;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #555;
+    margin-bottom: 24px;
+  }
+  .title-page h1 { font-size: 20pt; margin-bottom: 8px; }
+  .title-page .subtitle {
+    font-size: 12pt;
+    font-style: italic;
+    color: #444;
+    margin-bottom: 24px;
+  }
+  .title-meta {
+    font-size: 10.5pt;
+    line-height: 2;
+    color: #333;
+  }
+  .title-meta strong { font-weight: normal; }
+
+  /* ── Abstract box ── */
+  .abstract-box {
+    border: 1px solid #aaa;
+    border-radius: 4px;
+    padding: 16px 20px;
+    margin: 18px 0 24px;
+    background: #fafafa;
+  }
+  .abstract-box .abstract-label {
+    font-size: 10pt;
+    font-weight: bold;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    color: #333;
+  }
+  .abstract-box p { margin: 0; }
+
+  /* ── Tables ── */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 14px;
+    font-size: 10.5pt;
+  }
+  th {
+    background: #f0f0f0;
+    font-weight: bold;
+    text-align: left;
+    padding: 8px 10px;
+    border: 1px solid #bbb;
+  }
+  td {
+    padding: 7px 10px;
+    border: 1px solid #ccc;
+    vertical-align: top;
+  }
+  tr:nth-child(even) td { background: #fafafa; }
+
+  /* ── Section spacing ── */
+  section { margin-bottom: 8px; }
+
+  /* ── Limitations / callout ── */
+  .callout {
+    border-left: 3px solid #888;
+    background: #f9f9f9;
+    padding: 10px 16px;
+    margin: 12px 0 16px;
+    font-size: 10.5pt;
+  }
+
+  /* ── Footer ── */
+  .doc-footer {
+    margin-top: 34px;
+    padding-top: 14px;
+    border-top: 1px solid #ccc;
+    font-size: 9.5pt;
+    color: #666;
+    text-align: center;
+  }
+
+  /* ── Print stylesheet ── */
+  @media print {
+    @page { size: A4; margin: 16mm 18mm; }
+    body { padding: 0; max-width: none; font-size: 11pt; line-height: 1.5; }
+    h2 { page-break-after: avoid; }
+    h3 { page-break-after: avoid; }
+    pre, table, .abstract-box, .callout { page-break-inside: avoid; break-inside: avoid; }
+    section { page-break-inside: auto; break-inside: auto; }
+    section + section { page-break-before: always; break-before: page; }
+    .title-page { page-break-after: always; }
+    a { color: inherit; text-decoration: none; }
+    .doc-footer { page-break-before: always; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════
+     TITLE PAGE
+═══════════════════════════════════════════════════ -->
+<div class="title-page">
+  <div class="course-label">DevSecOps &mdash; Academic Project Report</div>
+  <h1>A Modular Software Composition Analysis (SCA) Tool</h1>
+  <div class="subtitle">Design, Implementation, and Validation of a Prototype Dependency Security Scanner</div>
+  <div class="title-meta">
+    <strong>Author:</strong> Lorela Elezaj<br>
+    <strong>Repository:</strong> gitlab.com/lorelaelezaj/sca-tool<br>
+    <strong>Date:</strong> March 2026
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     ABSTRACT
+═══════════════════════════════════════════════════ -->
+<div class="abstract-box">
+  <div class="abstract-label">Abstract</div>
+  <p>
+    This report documents the design, implementation, and validation of a modular Software Composition
+    Analysis (SCA) prototype developed as part of a DevSecOps academic project. Starting from a minimal
+    professor-provided baseline script that scanned a Python <code>requirements.txt</code> file against
+    the National Vulnerability Database (NVD), the prototype was progressively extended into a broader
+    tool capable of discovering dependencies from multiple manifest and source formats, computing
+    prioritized risk scores, generating remediation recommendations, producing reports in five output
+    formats, and integrating into a GitLab CI/CD pipeline. The resulting prototype demonstrates a
+    complete, end-to-end DevSecOps dependency security workflow. Its design decisions, known limitations,
+    and relationship to commercial tools such as Snyk and Dependabot are discussed throughout.
+  </p>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     1. INTRODUCTION
+═══════════════════════════════════════════════════ -->
+<section>
+<h2>1. Introduction</h2>
+
+<p>
+  Modern software is heavily constructed from open-source and third-party components. According to
+  industry research, the majority of production codebases contain a significant proportion of
+  third-party dependencies, many of which are never inspected for known vulnerabilities before
+  deployment. Software Composition Analysis (SCA) addresses this gap by automatically identifying
+  declared dependencies and cross-referencing them against public vulnerability databases such as
+  the NVD or GitHub Advisory Database.
+</p>
+<p>
+  In a DevSecOps context, the goal is to integrate such checks directly into the software delivery
+  lifecycle — from local development through automated CI/CD pipelines — so that vulnerable
+  dependencies are detected as early as possible, without requiring manual auditing by the developer.
+</p>
+<p>
+  This project implements a functional SCA prototype in Python, built around the NVD CVE API, and
+  organised as a set of loosely coupled modules. The prototype is not intended as a production
+  replacement for commercial SCA tools; rather, it serves as an academic platform for experimenting
+  with the core problem of dependency discovery, vulnerability matching, risk scoring, and
+  remediation guidance. A separate repository-facing README document exists for user-oriented
+  installation and usage guidance; this report focuses on the academic and technical dimensions of
+  the project.
+</p>
+</section>
+
+<!-- ══════════════════════════════════════════════════
+     2. PROJECT OBJECTIVES
+═══════════════════════════════════════════════════ -->
+<section>
+<h2>2. Project Objectives</h2>
+
+<p>The primary objectives guiding the development of this prototype were:</p>
+<ol>
+  <li>
+    Understand and document the limitations of the provided baseline script, and propose a structured
+    extension path.
+  </li>
+  <li>
+    Implement a modular dependency discovery layer capable of handling multiple Python and Java
+    manifest formats, as well as best-effort source-level analysis.
+  </li>
+  <li>
+    Integrate automated vulnerability lookup against the NVD CVE API with a local SQLite cache to
+    reduce repeated network calls and support CI offline resilience.
+  </li>
+  <li>
+    Design a simple but extensible risk scoring engine that accounts for severity, dependency scope,
+    business impact, and basic popularity weighting.
+  </li>
+  <li>
+    Provide actionable remediation guidance including fixed-version suggestions and alternative
+    library recommendations where available.
+  </li>
+  <li>
+    Generate machine-consumable and human-readable reports in multiple output formats suitable for
+    different stakeholders and toolchain integrations.
+  </li>
+  <li>
+    Integrate the tool into a GitLab CI/CD pipeline to demonstrate an automated DevSecOps scanning
+    workflow with configurable severity gating.
+  </li>
+  <li>
+    Validate the prototype through a focused automated test suite covering the core analysis and
+    reporting behaviors.
+  </li>
+</ol>
+</section>
+
+<!-- ══════════════════════════════════════════════════
+     3. BASELINE TOOL PROVIDED BY THE PROFESSOR
+═══════════════════════════════════════════════════ -->
+<section>
+<h2>3. Baseline Tool Provided by the Professor</h2>
+
+<p>
+  The starting point for this project was a baseline Python script provided by the course instructor.
+  The script performed a narrow but functional SCA task: it read a <code>requirements.txt</code>
+  file from a given project directory, extracted package names and pinned versions, queried the NVD
+  CVE API for each package, and printed matching CVEs to the console.
+</p>
+
+<h3>3.1 Capabilities of the Baseline</h3>
+<ul>
+  <li>Parsing of <code>requirements.txt</code> with simple line splitting.</li>
+  <li>Direct HTTP queries to the NVD CVE 2.0 REST API per package name.</li>
+  <li>Basic display of CVE identifiers, descriptions, and CVSS scores.</li>
+  <li>Optional NVD API key support via environment variable.</li>
+</ul>
+
+<h3>3.2 Identified Limitations</h3>
+<p>
+  Analysis of the baseline script revealed the following constraints that motivated the proposed
+  improvements:
+</p>
+<ul>
+  <li>
+    <strong>Single manifest format:</strong> only <code>requirements.txt</code> was supported;
+    pyproject.toml, Pipfile, setup.py, and Maven pom.xml were not considered.
+  </li>
+  <li>
+    <strong>No version applicability filtering:</strong> all returned CVEs were reported regardless
+    of whether the installed version fell within the vulnerable range.
+  </li>
+  <li>
+    <strong>No risk prioritization:</strong> all findings were treated equally; CVSS score was
+    displayed but not used for ordering or thresholding.
+  </li>
+  <li>
+    <strong>No caching:</strong> every scan re-queried the NVD API, consuming rate-limit quota
+    and slowing CI pipelines.
+  </li>
+  <li>
+    <strong>No remediation guidance:</strong> the script reported vulnerabilities without suggesting
+    any next steps.
+  </li>
+  <li>
+    <strong>No CI/CD integration:</strong> no pipeline configuration, exit code policy, or
+    machine-readable output was provided.
+  </li>
+  <li>
+    <strong>No test coverage:</strong> the script had no accompanying automated tests.
+  </li>
+</ul>
+</section>
+
+<!-- ══════════════════════════════════════════════════
+     4. DESIGN AND ARCHITECTURE
+═══════════════════════════════════════════════════ -->
+<section>
+<h2>4. Design and Architecture of the Proposed Solution</h2>
+
+<h3>4.1 Architectural Principles</h3>
+<p>
+  The prototype is organized around a strict separation of responsibilities. Each module handles
+  exactly one concern: dependency discovery, vulnerability lookup, risk computation, recommendation
+  generation, or report rendering. This separation facilitates independent testing, reduces cognitive
+  complexity per module, and allows new analyzers or output formats to be added without modifying
+  existing logic.
+</p>
+
+<h3>4.2 Module Structure</h3>
+<table>
+  <tr><th>Package / Module</th><th>Responsibility</th></tr>
+  <tr><td><code>analyzers/</code></td><td>Six independent modules, each discovering <code>Dependency</code> objects from a specific manifest or source format.</td></tr>
+  <tr><td><code>core/scanner.py</code></td><td>Orchestration: calls analyzers, merges and deduplicates dependencies, drives the vulnerability and risk pipeline, populates the dependency graph.</td></tr>
+  <tr><td><code>core/vulnerability_service.py</code></td><td>NVD API querying, SQLite caching with TTL, conservative CVE-to-dependency matching, and version applicability filtering.</td></tr>
+  <tr><td><code>core/risk_engine.py</code></td><td>Risk score computation combining CVSS, scope, business impact, exploit availability, and popularity weighting.</td></tr>
+  <tr><td><code>core/recommender.py</code></td><td>Remediation text generation: fixed-version suggestions and curated alternative library recommendations.</td></tr>
+  <tr><td><code>core/dependency_graph.py</code></td><td>Adjacency-list graph storing parent–child dependency relationships derived from lockfile sources.</td></tr>
+  <tr><td><code>core/models.py</code></td><td>Shared dataclasses: <code>Dependency</code>, <code>Vulnerability</code>, <code>ScanResult</code>.</td></tr>
+  <tr><td><code>core/normalizer.py</code></td><td>Package name normalization and version spec parsing.</td></tr>
+  <tr><td><code>outputs/</code></td><td>Five independent reporters (console, JSON, CSV, SARIF, HTML) consuming <code>ScanResult</code> lists.</td></tr>
+  <tr><td><code>cli.py</code></td><td>Argument parsing, multi-project orchestration, report dispatch, and fail-on-severity exit code logic.</td></tr>
+  <tr><td><code>config.py</code></td><td>Environment-variable-backed configuration with safe defaults.</td></tr>
+  <tr><td><code>ui/app.py</code></td><td>Minimal Flask web interface for interactive scan submission and result browsing.</td></tr>
+</table>
+
+<h3>4.3 End-to-End Data Flow</h3>
+<p>
+  When a scan is initiated, the <code>Scanner</code> calls each analyzer in a fixed order, collects
+  all discovered <code>Dependency</code> objects, and merges duplicates by normalizing names and
+  tracking multi-source provenance. Manifest-derived dependencies receive <em>high</em> confidence;
+  source-import-derived dependencies receive <em>low</em> confidence. The merged list is then iterated:
+  for each dependency, the vulnerability service performs a cached NVD lookup and returns a filtered
+  list of <code>Vulnerability</code> objects with version applicability checks applied. The risk engine
+  computes a scalar risk score, and the recommender generates a remediation string. These are assembled
+  into a <code>ScanResult</code> and returned to the CLI, which dispatches report generation.
+</p>
+<p>
+  Separately, lockfile sources (Pipfile.lock, pip-compile annotations, Maven dependency-tree.txt) are
+  parsed to populate parent–child edges in a <code>DependencyGraph</code> object. This graph is passed
+  as an optional argument to the HTML, JSON, and console reporters, which render it with an explicit
+  partial-coverage disclaimer.
+</p>
+
+<h3>4.4 Key Design Decisions</h3>
+<ul>
+  <li>
+    <strong>Conservative vulnerability matching:</strong> the service favors reducing false positives.
+    CVEs are only reported when name tokens from the NVD record plausibly match the dependency
+    identifier and the detected version falls within known vulnerable ranges.
+  </li>
+  <li>
+    <strong>Cache-first NVD integration:</strong> a SQLite cache with a configurable TTL eliminates
+    redundant API calls across repeated scans or CI pipeline runs, and allows an optional offline mode
+    for environments without internet access.
+  </li>
+  <li>
+    <strong>Confidence and provenance tracking:</strong> every dependency carries a confidence level
+    and a provenance list. The CLI's fail-on-severity policy can optionally exclude low-confidence
+    findings from gating decisions.
+  </li>
+  <li>
+    <strong>Reporter independence:</strong> output formatters receive only a <code>list[ScanResult]</code>
+    and an optional <code>DependencyGraph</code>; they have no knowledge of scanner internals, ensuring
+    rendering concerns remain isolated from analysis logic.
+  </li>
+</ul>
+</section>
+
+<!-- ══════════════════════════════════════════════════
+     5. IMPLEMENTED IMPROVEMENTS
+═══════════════════════════════════════════════════ -->
+<section>
+<h2>5. Implemented Improvements</h2>
+
+<h3>5.1 CI/CD Pipeline Integration</h3>
+<p>
+  A four-stage GitLab CI pipeline was implemented in <code>.gitlab-ci.yml</code>. The
+  <code>validate</code> stage checks Python syntax across all modules using
+  <code>python -m compileall</code>. The <code>test</code> stage runs the full pytest suite. The
+  <code>security</code> stage executes the scanner in console mode to demonstrate the live
+  vulnerability detection workflow. The <code>report</code> stage generates and uploads all four
+  file-based report formats (JSON, CSV, SARIF, HTML) as downloadable pipeline artifacts retained
+  for one week. The <code>--fail-on-severity</code> exit code mechanism is demonstrated in the
+  security stage logs, illustrating how the tool can gate a pipeline on vulnerability severity.
+</p>
+
+<h3>5.2 Multi-Format Dependency Discovery</h3>
+<p>
+  Six independent analyzer modules were implemented, each targeting a specific manifest or source
+  format:
+</p>
+<ul>
+  <li><code>requirements_analyzer.py</code> — <code>requirements.txt</code> with full operator support (<code>&gt;=</code>, <code>~=</code>, <code>==</code>, etc.)</li>
+  <li><code>pyproject_analyzer.py</code> — PEP 621 / Poetry <code>pyproject.toml</code></li>
+  <li><code>pipfile_analyzer.py</code> — Pipfile and Pipfile.lock (including optional dev dependencies)</li>
+  <li><code>setup_analyzer.py</code> — <code>setup.py</code> with <code>install_requires</code> parsing</li>
+  <li><code>python_source_analyzer.py</code> — best-effort import extraction from <code>.py</code> files</li>
+  <li><code>maven_analyzer.py</code> — Maven <code>pom.xml</code> dependency block parsing</li>
+</ul>
+<p>
+  Duplicate dependencies discovered from multiple sources are merged into a single record with
+  cumulative provenance rather than being reported twice.
+</p>
+
+<h3>5.3 Prioritized Risk Analysis</h3>
+<p>
+  The <code>RiskEngine</code> computes a scalar risk score for each dependency according to the
+  following formula:
+</p>
+<pre><code>risk_score = max_cvss
+           × scope_factor(scope)
+           × popularity_factor(name, ecosystem)
+           × (1 + exploit_bonus)
+           × (business_impact / 3)</code></pre>
+<p>
+  The <em>scope factor</em> reduces scores for development-only dependencies (0.6 vs. 1.0 for
+  production). The <em>popularity factor</em> is derived from a curated percentile catalog,
+  applying a small multiplicative adjustment around 1.0 to reflect the wider blast radius of
+  highly-used packages. The <em>exploit bonus</em> is applied when a public exploit is flagged in
+  the NVD record. The <em>business impact</em> parameter (1–5, default 3) is user-configurable
+  at the CLI level, enabling context-sensitive scoring for different deployment environments.
+</p>
+
+<h3>5.4 Patch Recommendation and Alternative Libraries</h3>
+<p>
+  The <code>Recommender</code> module generates a textual recommendation for each vulnerable
+  dependency. When fixed versions are available from NVD records, they are collected and
+  surfaced in the recommendation string. For packages where no fixed version is known,
+  a curated dictionary of ecosystem-aware alternative libraries is consulted. For example,
+  a vulnerable <code>flask</code> dependency may be suggested to migrate to
+  <code>fastapi</code> or <code>django</code>; a vulnerable <code>requests</code> installation
+  may suggest <code>httpx</code> or <code>aiohttp</code>. Criticality level is reflected in
+  recommendation urgency.
+</p>
+
+<h3>5.5 Transitive Dependency Graph</h3>
+<p>
+  A <code>DependencyGraph</code> adjacency-list structure captures parent–child relationships
+  from lockfile sources: Pipfile.lock annotations, pip-compile hash-comment headers, and Maven
+  <code>dependency-tree.txt</code> output. The resulting graph is passed to the HTML, JSON,
+  and console reporters as an optional argument. Reporters render the graph only when edge data
+  is present and include a prominent disclaimer stating that full resolver-level transitive
+  expansion is not performed.
+</p>
+
+<h3>5.6 Multiple Output Formats</h3>
+<table>
+  <tr><th>Format</th><th>Use case</th><th>Graph support</th></tr>
+  <tr><td>Console</td><td>Developer terminal; color-coded severity; progress for multi-project scans</td><td>Yes (text tree)</td></tr>
+  <tr><td>JSON</td><td>Structured programmatic consumption; CI artifact ingestion</td><td>Yes (nested object)</td></tr>
+  <tr><td>CSV</td><td>Spreadsheet review; import into tracking tools</td><td>No</td></tr>
+  <tr><td>SARIF 2.1.0</td><td>Security tooling integration; GitLab and GitHub security tab upload</td><td>No</td></tr>
+  <tr><td>HTML</td><td>Human-readable browser report; self-contained single file</td><td>Yes (rendered section)</td></tr>
+</table>
+
+<h3>5.7 Colorized Console Output and Progress Indicators</h3>
+<p>
+  The console reporter uses ANSI escape codes to color-code severity labels (CRITICAL, HIGH,
+  MEDIUM, LOW) in terminal output. Per-project scan progress messages are shown when multiple
+  project paths are scanned in a single invocation. Both features can be disabled via
+  <code>--no-color</code> and <code>--no-progress</code> flags, ensuring clean output in CI
+  log environments that do not support ANSI sequences.
+</p>
+
+<h3>5.8 Minimal Flask Web UI</h3>
+<p>
+  A lightweight Flask web interface (<code>ui/app.py</code>) provides a browser-based front-end
+  for submitting project paths for scanning and browsing the resulting vulnerability table and
+  dependency tree. It uses the same <code>Scanner</code> and configuration core as the CLI,
+  with no additional business logic. It does not implement authentication, persistent storage, or
+  real-time dashboards.
+</p>
+
+<h3>5.9 Confidence-Aware Fail Policy</h3>
+<p>
+  The CLI <code>--fail-on-severity</code> flag compares the highest-severity finding against a
+  configurable threshold to determine the process exit code. By default, only
+  <em>high-confidence</em> findings (those from manifest sources) are considered for the gating
+  decision. The <code>--include-low-confidence-in-fail</code> flag extends the evaluation to
+  include source-import-derived findings when a stricter policy is required.
+</p>
+</section>
+
+<!-- ══════════════════════════════════════════════════
+     6. VALIDATION AND TESTING
+═══════════════════════════════════════════════════ -->
+<section>
+<h2>6. Validation and Testing</h2>
+
+<p>
+  The prototype is validated through an automated test suite implemented with <code>pytest</code>.
+  As of the latest CI pipeline run, <strong>66 tests pass</strong> across 13 test modules. The test
+  suite does not claim production-grade coverage; its purpose is to validate the main workflow
+  behaviors and catch regressions across iterative improvements.
+</p>
+
+<h3>6.1 Test Coverage by Area</h3>
+<table>
+  <tr><th>Test module</th><th>What it validates</th></tr>
+  <tr><td><code>test_analyzers.py</code></td><td>Dependency extraction from each supported manifest format</td></tr>
+  <tr><td><code>test_requirements_analyzer.py</code></td><td>Version operator parsing, edge cases in requirements.txt</td></tr>
+  <tr><td><code>test_normalizer.py</code></td><td>Package name normalization and version spec parsing</td></tr>
+  <tr><td><code>test_risk_engine.py</code></td><td>Risk score calculation, scope factor, popularity factor, severity buckets</td></tr>
+  <tr><td><code>test_recommender.py</code></td><td>Recommendation text generation and alternative library lookup</td></tr>
+  <tr><td><code>test_vulnerability_service.py</code></td><td>CVE filter logic, version applicability, cache behavior</td></tr>
+  <tr><td><code>test_scanner_merging.py</code></td><td>Multi-source dependency deduplication and provenance tracking</td></tr>
+  <tr><td><code>test_scanner_merging_and_html.py</code></td><td>Confidence propagation to HTML output; full scan pipeline integration</td></tr>
+  <tr><td><code>test_sarif_reporter.py</code></td><td>SARIF 2.1.0 schema shape, rule and result structure</td></tr>
+  <tr><td><code>test_reporter_graph.py</code></td><td>Graph section presence/absence in HTML, JSON, and console reporters</td></tr>
+  <tr><td><code>test_outputs.py</code></td><td>CSV and JSON output file structure and content</td></tr>
+  <tr><td><code>test_cli.py</code></td><td>Exit code behavior, fail-on-severity policy, multi-project scanning, color detection</td></tr>
+  <tr><td><code>test_ui_app.py</code></td><td>Flask UI route responses and scan result rendering</td></tr>
+</table>
+
+<h3>6.2 CI Integration of Tests</h3>
+<p>
+  Tests are executed automatically in the GitLab CI <code>test</code> stage on every push and
+  merge-request event, using the official <code>python:3.11</code> Docker image. The pipeline
+  fails visibly if any test regresses, providing a safety net for ongoing development.
+</p>
+</section>
+
+<!-- ══════════════════════════════════════════════════
+     7. RESULTS AND OUTPUTS
+═══════════════════════════════════════════════════ -->
+<section>
+<h2>7. Results and Outputs</h2>
+
+<p>
+  Running the scanner against its own repository (a Python project with <code>Flask==3.1.2</code>,
+  <code>packaging==26.0</code>, and several test dependencies) produces the following results in
+  the most recent scan:
+</p>
+
+<table>
+  <tr><th>Metric</th><th>Value</th></tr>
+  <tr><td>Dependencies analyzed</td><td>9</td></tr>
+  <tr><td>Dependencies with at least one vulnerability</td><td>4</td></tr>
+  <tr><td>Total vulnerability findings</td><td>13</td></tr>
+  <tr><td>Highest risk score</td><td>9.21</td></tr>
+  <tr><td>Highest CVSS finding</td><td>CVE-2021-33026 | CRITICAL | CVSS 9.8 | flask</td></tr>
+</table>
+
+<p>
+  These results reflect the tool scanning itself — a deliberately imperfect scenario used for
+  demonstration. Several findings correspond to Flask; others relate to <code>packaging</code>.
+  Some findings involve dependencies discovered without a pinned version (e.g., via source import
+  analysis), reducing the precision of version applicability filtering.
+</p>
+
+<h3>7.1 Report Artifacts</h3>
+<p>
+  Each CI pipeline run uploads four report artifacts downloadable from the GitLab interface:
+</p>
+<ul>
+  <li><code>outputs/report.json</code> — structured vulnerability data with dependency graph section</li>
+  <li><code>outputs/report.csv</code> — tabular listing of all vulnerability findings</li>
+  <li><code>outputs/report.sarif</code> — SARIF 2.1.0 format for security tooling integration</li>
+  <li><code>outputs/report.html</code> — self-contained human-readable browser report</li>
+</ul>
+</section>
+
+<!-- ══════════════════════════════════════════════════
+     8. COMPARISON WITH SNYK AND DEPENDABOT
+═══════════════════════════════════════════════════ -->
+<section>
+<h2>8. Comparison with Snyk and Dependabot</h2>
+
+<p>
+  Snyk and Dependabot are mature, production-grade SCA platforms widely used in commercial and
+  open-source DevSecOps workflows. This section provides an honest qualitative comparison to
+  contextualize the capabilities and limitations of the prototype.
+</p>
+
+<table>
+  <tr>
+    <th>Dimension</th>
+    <th>This prototype</th>
+    <th>Snyk / Dependabot</th>
+  </tr>
+  <tr>
+    <td>Advisory database</td>
+    <td>NVD CVE API (public); no proprietary enrichment</td>
+    <td>Curated, continuously updated proprietary advisory databases with ecosystem-specific metadata</td>
+  </tr>
+  <tr>
+    <td>Dependency resolution</td>
+    <td>Manifest parsing; partial lockfile edges; no full resolver</td>
+    <td>Full transitive dependency resolution per ecosystem using native package managers</td>
+  </tr>
+  <tr>
+    <td>Vulnerability matching precision</td>
+    <td>Heuristic keyword + CPE token matching; false positives possible</td>
+    <td>Package-registry-level exact matching; very low false-positive rate</td>
+  </tr>
+  <tr>
+    <td>Remediation</td>
+    <td>Best-effort fixed-version text; curated alternatives for selected packages</td>
+    <td>Automated pull requests with tested version upgrades; integration with package registries</td>
+  </tr>
+  <tr>
+    <td>Ecosystem support</td>
+    <td>Python + initial Maven; no npm, NuGet, Go, Ruby</td>
+    <td>Broad multi-ecosystem support (npm, Maven, pip, NuGet, Go, Ruby, etc.)</td>
+  </tr>
+  <tr>
+    <td>CI/CD integration</td>
+    <td>Configurable fail-on-severity exit code; SARIF output; GitLab pipeline</td>
+    <td>Native GitHub/GitLab integration; security tab upload; policy management</td>
+  </tr>
+  <tr>
+    <td>Transparency / inspectability</td>
+    <td>Fully open local logic; all matching and scoring code inspectable</td>
+    <td>Mostly opaque scoring and matching logic; proprietary databases</td>
+  </tr>
+  <tr>
+    <td>Customizability</td>
+    <td>Business impact, popularity weight, fail threshold all configurable; new analyzers straightforward to add</td>
+    <td>Limited scoring customization; governance primarily through policy rules</td>
+  </tr>
+</table>
+
+<p>
+  The prototype is best positioned as a learning and research platform. Its primary advantage is
+  full inspectability of every design decision — from how dependencies are discovered to how risk
+  scores are computed — making it suitable for academic understanding of the SCA problem space. It
+  should not be considered a substitute for commercially supported tooling in production environments.
+</p>
+</section>
+
+<!-- ══════════════════════════════════════════════════
+     9. LIMITATIONS
+═══════════════════════════════════════════════════ -->
+<section>
+<h2>9. Limitations</h2>
+
+<div class="callout">
+  All limitations listed here are known and acknowledged. The tool is a functional academic
+  prototype, not a production SCA solution.
+</div>
+
+<h3>9.1 Heuristic Vulnerability Matching</h3>
+<p>
+  Dependency-to-CVE matching relies on keyword and CPE-token heuristics rather than exact
+  package-registry linkage. False positives — CVEs incorrectly associated with a dependency
+  — are possible, particularly for packages with common or ambiguous names.
+</p>
+
+<h3>9.2 Partial Transitive Dependency Coverage</h3>
+<p>
+  The transitive dependency graph is populated only from sources that explicitly encode
+  parent–child relationships: Pipfile.lock, pip-compile annotation comments, and Maven
+  dependency-tree.txt files. No full resolver-level transitive expansion is performed. For
+  projects without these optional sources, transitive relationships are not represented.
+</p>
+
+<h3>9.3 Source-Import Dependencies Lack Pinned Versions</h3>
+<p>
+  Dependencies discovered solely through Python source import analysis typically do not carry
+  a pinned version, because import statements do not encode version constraints. Vulnerability
+  filtering for such dependencies is degraded compared to manifest-derived findings. These
+  findings are marked low-confidence and excluded from the CI fail policy by default.
+</p>
+
+<h3>9.4 Maven Matching Precision</h3>
+<p>
+  Maven dependencies are identified by group and artifact identifiers, but NVD CPE matching for
+  Java packages is less mature in this implementation. Maven-specific versioning semantics
+  (ranges, qualifiers) are approximated using semver logic, which may not accurately reflect
+  all affected version ranges.
+</p>
+
+<h3>9.5 Popularity Data is Static</h3>
+<p>
+  The popularity-aware risk weighting is derived from a manually curated percentile catalog for
+  a small number of well-known packages. No live API integration with PyPI download statistics
+  or GitHub star counts is implemented. Unknown packages default to a neutral percentile (50),
+  which effectively disables the popularity adjustment for the majority of dependencies.
+</p>
+
+<h3>9.6 Remediation Guidance is Approximate</h3>
+<p>
+  Fixed-version suggestions depend solely on data available in NVD CVE records, which are not
+  always complete or resolution-specific. Alternative library suggestions are limited to a small
+  curated dictionary. These outputs should be treated as directional guidance, not authoritative
+  remediation instructions.
+</p>
+</section>
+
+<!-- ══════════════════════════════════════════════════
+     10. FUTURE WORK
+═══════════════════════════════════════════════════ -->
+<section>
+<h2>10. Future Work</h2>
+
+<p>
+  Several directions could extend the prototype into a more capable tool:
+</p>
+<ul>
+  <li>
+    <strong>Full transitive resolution:</strong> integration with ecosystem-native resolvers
+    (pip-tools, Poetry, Maven Resolver) to capture complete dependency trees without manual
+    lockfile sourcing.
+  </li>
+  <li>
+    <strong>Stronger CVE-to-package matching:</strong> integration with ecosystem-specific advisory
+    databases (PyPI Advisory Database, GitHub Advisory Database, OSV) for higher-precision matching
+    beyond NVD keyword queries.
+  </li>
+  <li>
+    <strong>Live popularity enrichment:</strong> periodic synchronization with PyPI download
+    statistics or GitHub star counts to make the popularity weighting dynamic.
+  </li>
+  <li>
+    <strong>Additional ecosystems:</strong> analyzers and matching logic for npm, NuGet, Go modules,
+    and RubyGems would significantly broaden applicability.
+  </li>
+  <li>
+    <strong>PDF export:</strong> direct programmatic PDF generation from scan results (e.g., via
+    <code>weasyprint</code> or <code>reportlab</code>), supplementing the current HTML-to-PDF
+    browser printing approach.
+  </li>
+  <li>
+    <strong>Interactive web dashboard:</strong> trend graphs, historical scan comparison, and
+    project-level vulnerability tracking in the Flask UI.
+  </li>
+  <li>
+    <strong>Per-scope and per-ecosystem CI policy controls:</strong> finer-grained severity gating
+    that distinguishes production vs. development dependencies and Python vs. Maven findings.
+  </li>
+</ul>
+</section>
+
+<!-- ══════════════════════════════════════════════════
+     11. CONCLUSION
+═══════════════════════════════════════════════════ -->
+<section>
+<h2>11. Conclusion</h2>
+
+<p>
+  This project has produced a functional and modular Software Composition Analysis prototype that
+  demonstrably improves upon the provided baseline across every identified dimension: broader
+  dependency discovery, vulnerability version filtering, risk prioritization, remediation guidance,
+  multi-format reporting, CI/CD integration, and automated test coverage. At the time of submission
+  the test suite contains 66 passing tests across 13 modules, and the GitLab CI pipeline
+  successfully completes all four stages on every push.
+</p>
+<p>
+  The prototype's design reflects several principles central to DevSecOps practice: early integration
+  of security checks into the development pipeline, configurable gating on severity thresholds,
+  machine-readable output for toolchain consumption, and full transparency of the underlying logic.
+  At the same time, the project is candid about its limitations: heuristic matching, partial
+  transitive coverage, and the absence of ecosystem-specific advisory databases mean that it does
+  not approach the precision of production SCA tools.
+</p>
+<p>
+  In an academic context, the value of this prototype lies not in replacing Snyk or Dependabot, but
+  in demonstrating a complete, end-to-end implementation of the SCA problem — from raw manifest
+  files to risk-scored, annotated, multi-format reports integrated into a CI/CD pipeline — built
+  from first principles and documented at every architectural decision point.
+</p>
+</section>
+
+<!-- ══════════════════════════════════════════════════
+     FOOTER
+═══════════════════════════════════════════════════ -->
+<div class="doc-footer">
+  Lorela Elezaj &mdash; DevSecOps Academic Project &mdash; March 2026<br>
+  Repository: gitlab.com/lorelaelezaj/sca-tool &nbsp;|&nbsp;
+  github.com/Blackbirdf16/sca-tool
+</div>
+
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCA Tool Diagrams</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page-bg: #edf2f7;
+    --card-bg: #ffffff;
+    --border: #cfd8e3;
+    --text: #1d2733;
+    --muted: #526070;
+    --accent: #0f5c7a;
+    --accent-soft: #dcecf3;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: linear-gradient(180deg, #f6f9fc 0%, var(--page-bg) 100%);
+    color: var(--text);
+  }
+
+  main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 48px 24px 56px;
+  }
+
+  h1 {
+    margin: 0 0 10px;
+    font-size: 32px;
+    font-weight: 700;
+  }
+
+  .intro {
+    margin: 0 0 28px;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1.6;
+    max-width: 720px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 18px;
+  }
+
+  .card {
+    display: block;
+    padding: 22px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--card-bg);
+    text-decoration: none;
+    color: inherit;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+    transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
+  }
+
+  .card:hover,
+  .card:focus-visible {
+    transform: translateY(-2px);
+    border-color: #8fb2c2;
+    box-shadow: 0 16px 32px rgba(15, 23, 42, 0.12);
+    outline: none;
+  }
+
+  .eyebrow {
+    display: inline-block;
+    margin-bottom: 12px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  @media print {
+    body {
+      background: #fff;
+    }
+
+    main {
+      max-width: none;
+      padding: 0;
+    }
+
+    .grid {
+      gap: 12px;
+    }
+
+    .card {
+      box-shadow: none;
+      break-inside: avoid;
+    }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>SCA Tool Diagram Index</h1>
+  <p class="intro">This index links to the HTML-wrapped SVG exports for the architecture diagrams. Each page preserves vector sharpness for browser zooming and PDF printing.</p>
+  <section class="grid" aria-label="Diagram links">
+    <a class="card" href="class_diagram.html">
+      <span class="eyebrow">Architecture</span>
+      <h2>Class Diagram</h2>
+      <p>System structure view covering the main modules, models, analyzers, and reporting components.</p>
+    </a>
+    <a class="card" href="sequence_scan_flow.html">
+      <span class="eyebrow">Execution Flow</span>
+      <h2>Sequence Scan Flow</h2>
+      <p>End-to-end scan lifecycle showing discovery, transitive graph construction, vulnerability enrichment, risk scoring, and report generation.</p>
+    </a>
+  </section>
+</main>
+</body>
+</html>

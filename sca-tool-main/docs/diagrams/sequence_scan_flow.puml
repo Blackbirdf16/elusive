@@ -1,0 +1,144 @@
+@startuml Sequence_Scan_Flow
+
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 120
+skinparam participantFontSize 12
+skinparam noteFontSize 11
+
+actor       "User / CI"             as User
+participant "cli.main()"            as CLI
+participant "Scanner"               as Scanner
+ participant "Analyzers\n(6 modules)" as Analyzers
+participant "DependencyGraph"       as Graph
+participant "NVDVulnerability\nService" as NVD
+participant "RiskEngine"            as Risk
+participant "Recommender"           as Rec
+participant "Reporter\n(console/json/csv/sarif/html)" as Reporter
+
+== Startup ==
+
+User  -> CLI : run: python main.py <projects> --format <fmt>\n         [--fail-on-severity] [--business-impact] [--top] [--no-color]
+activate CLI
+
+CLI   -> CLI : _parse_args()
+CLI   -> CLI : load_config()  ← env vars / .env
+CLI   -> Scanner : Scanner(config)
+activate Scanner
+Scanner -> NVD : NVDVulnerabilityService(config)\n  → init_db() — create SQLite cache if missing
+Scanner -> Risk : RiskEngine(popularity_weight)
+Scanner -> Graph : DependencyGraph()
+
+== Discovery phase (per project path) ==
+
+CLI   -> Scanner : scan(project_root, business_impact)
+Scanner -> Scanner : discover_dependencies(project_root)
+Scanner -> Analyzers : analyze_requirements(project_root)
+Scanner -> Analyzers : analyze_pyproject(project_root)
+Scanner -> Analyzers : analyze_pipfile(project_root)
+Scanner -> Analyzers : analyze_setup_py(project_root)
+Scanner -> Analyzers : analyze_maven_pom(project_root)
+Scanner -> Analyzers : analyze_python_sources(project_root)
+Analyzers --> Scanner : list[Dependency] per source
+Scanner -> Scanner : _merge_dependencies(discovered)\n  → deduplicate, track provenance,\n    assign confidence (high/low)
+
+note right of Scanner
+  Manifests → confidence=high
+  Source imports → confidence=low
+  Provenance lists all sources found
+end note
+
+== Transitive graph (lockfile sources) ==
+
+Scanner -> Graph : add_dependency(dep)  [per merged dep]
+Scanner -> Scanner : _collect_transitive_from_pipfile_lock()\n  _parse_pip_compile_lockfile()\n  _parse_maven_deptree()
+Scanner -> Graph : add_edge(parent_key, child_key)  [per lockfile edge]
+Scanner -> Scanner : last_dependency_graph = graph
+
+note right of Graph
+  Partial coverage:
+  edges only when Pipfile.lock,
+  pip-compile annotations, or
+  Maven dependency-tree.txt exists
+end note
+
+== Vulnerability enrichment (per dependency) ==
+
+loop for each merged Dependency
+
+    Scanner -> NVD : query_nvd(package, version, ecosystem)
+    activate NVD
+
+    alt cache hit and fresh (within TTL)
+        NVD --> NVD : get_cached(package, version)
+        NVD --> Scanner : cached payload (dict)
+    else cache miss or stale
+        NVD -> NVD : HTTP GET NVD CVE API\n  (offline_mode skips this)
+        NVD -> NVD : store_cache(package, version, payload)
+        NVD --> Scanner : fresh payload (dict)
+    end
+
+    Scanner -> NVD : filter_vulnerabilities(payload, dep)
+    note right of NVD
+      Conservative CPE + keyword matching.
+      Version applicability checked via semver.
+      Returns only plausibly applicable CVEs.
+    end note
+    NVD --> Scanner : list[Vulnerability]
+    deactivate NVD
+
+    Scanner -> Risk : compute_risk(vulns, scope,\n  business_impact, dep.name, dep.ecosystem)
+    activate Risk
+    Risk -> Risk : max CVSS × scope_factor(scope)\n  × popularity_factor(name, ecosystem)\n  × (1 + exploit_bonus)\n  × business_impact / 3
+    Risk --> Scanner : risk_score : float
+    deactivate Risk
+
+    Scanner -> Rec : recommend_for_result(ScanResult)
+    activate Rec
+    Rec -> Rec : find highest CVSS vuln
+    Rec -> Rec : collect fixed_versions from vulns
+    Rec -> Rec : suggest_alternative_libraries(ecosystem, name)
+    Rec --> Scanner : recommendation : str
+    deactivate Rec
+
+    Scanner -> Scanner : assemble ScanResult(\n  dependency, vulnerabilities,\n  risk_score, recommendation, confidence)
+
+end
+
+Scanner --> CLI : list[ScanResult]
+deactivate Scanner
+
+== Reporting ==
+
+CLI -> CLI : _write_report(fmt, output_path, results,\n  top, use_color, graph=scanner.last_dependency_graph)
+
+alt fmt == "console"
+    CLI -> Reporter : print_summary(results, use_color)
+    CLI -> Reporter : print_top_vulnerabilities(results, limit, use_color)
+    CLI -> Reporter : print_dependency_tree(graph, use_color)\n  [only if graph has edges]
+else fmt == "json"
+    CLI -> Reporter : write_json(results, path, graph)\n  → {"results":[...], "dependency_graph":{...}}
+else fmt == "csv"
+    CLI -> Reporter : write_csv(results, path)
+else fmt == "sarif"
+    CLI -> Reporter : write_sarif(results, path)
+else fmt == "html"
+    CLI -> Reporter : write_html(results, path, graph)\n  → self-contained HTML with graph section
+end
+
+Reporter --> CLI : file written / stdout flushed
+
+== Fail policy ==
+
+CLI -> CLI : _highest_severity(results, include_low_confidence)
+CLI -> CLI : compare highest vs fail_threshold
+
+alt highest severity >= threshold AND threshold != "NONE"
+    CLI --> User : exit code 1  ← signals CI gate failure
+else below threshold
+    CLI --> User : exit code 0
+end
+
+deactivate CLI
+
+@enduml

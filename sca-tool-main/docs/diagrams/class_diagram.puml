@@ -1,0 +1,262 @@
+@startuml SCA_Tool_Class_Diagram
+
+skinparam classAttributeIconSize 0
+skinparam classFontSize 12
+skinparam packageFontSize 13
+skinparam linetype ortho
+skinparam groupInheritance 2
+hide empty members
+
+' ─────────────────────────────────────────
+' PACKAGE: core.models
+' ─────────────────────────────────────────
+package "core.models" <<Frame>> {
+
+    class Dependency {
+        + name : str
+        + version : str | None
+        + ecosystem : str
+        + source : str
+        + scope : str
+        + group : str | None
+        + artifact : str | None
+        + raw_spec : str | None
+        + provenance : list[str]
+        + confidence : str
+    }
+
+    class Vulnerability {
+        + cve_id : str
+        + description : str
+        + cvss_score : float
+        + severity : str
+        + cvss_version : str
+        + affected : bool
+        + references : list[str]
+        + fixed_versions : list[str]
+        + exploit_available : bool
+    }
+
+    class ScanResult {
+        + dependency : Dependency
+        + vulnerabilities : list[Vulnerability]
+        + risk_score : float
+        + recommendation : str | None
+        + confidence : str
+    }
+}
+
+' ─────────────────────────────────────────
+' PACKAGE: core
+' ─────────────────────────────────────────
+package "core" <<Frame>> {
+
+    class DependencyGraph {
+        - _nodes : dict[str, Dependency]
+        - _edges : dict[str, set[str]]
+        + add_dependency(dep) : None
+        + add_edge(parent, child) : None
+        + node_key_for(dep) : str
+        + as_dict() : dict
+        + to_tree_lines() : list[str]
+    }
+
+    class Scanner {
+        - config : Config
+        - vuln_service : NVDVulnerabilityService
+        - risk_engine : RiskEngine
+        + last_dependency_graph : DependencyGraph
+        + discover_dependencies(project_root) : list[Dependency]
+        + scan(project_root, business_impact) : list[ScanResult]
+        - _merge_dependencies(discovered) : list[Dependency]
+    }
+
+    class NVDVulnerabilityService {
+        - config : Config
+        - db_path : Path
+        - base_url : str
+        - headers : dict
+        + init_db() : None
+        + get_cached(package, version) : dict | None
+        + store_cache(package, version, payload) : None
+        + query_nvd(package, version, ecosystem) : dict
+        + filter_vulnerabilities(payload, dep) : list[Vulnerability]
+    }
+
+    class RiskEngine {
+        + popularity_weight : float
+        + compute_risk(vulns, scope, business_impact, ...) : float
+        + severity_bucket(score) : str
+        + scope_factor(scope) : float
+        + popularity_factor(name, ecosystem) : float
+        + popularity_percentile(name, ecosystem) : int
+    }
+
+    class Recommender <<module>> {
+        + recommend_for_result(scan_result) : str
+        + suggest_alternative_libraries(ecosystem, name) : list[str]
+    }
+
+    class Config {
+        + nvd_api_url : str
+        + nvd_api_key : str | None
+        + cache_db_path : str
+        + results_per_page : int
+        + offline_mode : bool
+        + cache_ttl_hours : int
+        + default_fail_on_severity : str
+        + default_output_format : str
+    }
+}
+
+' ─────────────────────────────────────────
+' PACKAGE: analyzers
+' ─────────────────────────────────────────
+package "analyzers" <<Frame>> {
+
+    class RequirementsAnalyzer <<module>> {
+        + analyze_requirements(project_root) : list[Dependency]
+    }
+
+    class PyprojectAnalyzer <<module>> {
+        + analyze_pyproject(project_root) : list[Dependency]
+    }
+
+    class PipfileAnalyzer <<module>> {
+        + analyze_pipfile(project_root) : list[Dependency]
+    }
+
+    class SetupAnalyzer <<module>> {
+        + analyze_setup_py(project_root) : list[Dependency]
+    }
+
+    class PythonSourceAnalyzer <<module>> {
+        + analyze_python_sources(project_root) : list[Dependency]
+    }
+
+    class MavenAnalyzer <<module>> {
+        + analyze_maven_pom(project_root) : list[Dependency]
+    }
+}
+
+' ─────────────────────────────────────────
+' PACKAGE: outputs
+' ─────────────────────────────────────────
+package "outputs" <<Frame>> {
+
+    class ConsoleReporter <<module>> {
+        + print_summary(results, use_color) : None
+        + print_top_vulnerabilities(results, limit, use_color) : None
+        + print_dependency_tree(graph, use_color) : None
+        + supports_color(stream) : bool
+    }
+
+    class JSONReporter <<module>> {
+        + write_json(results, path, graph) : None
+    }
+
+    class CSVReporter <<module>> {
+        + write_csv(results, path) : None
+    }
+
+    class SARIFReporter <<module>> {
+        + write_sarif(results, path) : None
+    }
+
+    class HTMLReporter <<module>> {
+        + write_html(results, path, graph) : None
+    }
+}
+
+' ─────────────────────────────────────────
+' PACKAGE: cli
+' ─────────────────────────────────────────
+package "cli" <<Frame>> {
+
+    class CLI <<module>> {
+        + main() : int
+        - _parse_args() : Namespace
+        - _scan_projects(scanner, projects, business_impact) : list[ScanResult]
+        - _write_report(fmt, output_path, results, top, use_color, graph) : None
+        - _highest_severity(results, include_low_confidence) : str
+    }
+}
+
+' ─────────────────────────────────────────
+' PACKAGE: ui
+' ─────────────────────────────────────────
+package "ui" <<Frame>> {
+
+    class FlaskUI <<module>> {
+        + app : Flask
+        + index() : str
+        -- routes --
+        GET  /
+        POST /
+    }
+}
+
+' ─────────────────────────────────────────
+' RELATIONSHIPS
+' ─────────────────────────────────────────
+
+' models
+ScanResult "1" *-- "1" Dependency : contains
+ScanResult "1" *-- "0..*" Vulnerability : contains
+
+' scanner uses services
+Scanner "1" *-- "1" NVDVulnerabilityService : uses
+Scanner "1" *-- "1" RiskEngine : uses
+Scanner "1" *-- "1" DependencyGraph : builds
+Scanner ..> Recommender : calls recommend_for_result()
+Scanner ..> ScanResult : produces
+
+' scanner calls all analyzers
+Scanner ..> RequirementsAnalyzer : calls
+Scanner ..> PyprojectAnalyzer : calls
+Scanner ..> PipfileAnalyzer : calls
+Scanner ..> SetupAnalyzer : calls
+Scanner ..> PythonSourceAnalyzer : calls
+Scanner ..> MavenAnalyzer : calls
+
+' service uses model
+NVDVulnerabilityService ..> Dependency : filters
+NVDVulnerabilityService ..> Vulnerability : produces
+
+' risk engine uses model
+RiskEngine ..> Vulnerability : reads
+
+' dependency graph holds dependencies
+DependencyGraph "1" o-- "0..*" Dependency : nodes
+
+' reporters consume results and optional graph
+ConsoleReporter ..> ScanResult : renders
+ConsoleReporter ..> DependencyGraph : renders (optional)
+JSONReporter ..> ScanResult : serializes
+JSONReporter ..> DependencyGraph : serializes (optional)
+HTMLReporter ..> ScanResult : renders
+HTMLReporter ..> DependencyGraph : renders (optional)
+CSVReporter ..> ScanResult : writes
+SARIFReporter ..> ScanResult : writes
+
+' CLI orchestrates
+CLI ..> Scanner : creates & calls scan()
+CLI ..> Config : loads
+CLI ..> ConsoleReporter : calls
+CLI ..> JSONReporter : calls
+CLI ..> CSVReporter : calls
+CLI ..> SARIFReporter : calls
+CLI ..> HTMLReporter : calls
+CLI ..> DependencyGraph : passes to reporters
+
+' Flask UI uses scanner
+FlaskUI ..> Scanner : creates & calls scan()
+FlaskUI ..> Config : loads
+FlaskUI ..> ScanResult : displays
+
+' config used by service and scanner
+Config <.. Scanner : injected
+Config <.. NVDVulnerabilityService : injected
+Config <.. FlaskUI : loaded via load_config()
+
+@enduml
