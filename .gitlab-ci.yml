@@ -43,4 +43,3 @@ deploy:
     - curl -X POST http://deploy.internal/deploy-setup
     - scp -i key.pem target/app.jar user@server:/opt/app/
     - echo "Build finished"
-
