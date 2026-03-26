@@ -11,7 +11,7 @@ variables:
 
 build:
   stage: build
-  image: docker:latest
+  image: node:18
   script:
     - echo "Building project"
     - npm install
