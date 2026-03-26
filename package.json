@@ -1,0 +1,35 @@
+{
+  "name": "elusive",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "dependencies": {
+    "@emotion/react": "^11.11.4",
+    "@emotion/styled": "^11.11.5",
+    "@mui/icons-material": "^5.15.16",
+    "@mui/material": "^5.15.16",
+    "bootstrap": "^5.3.3",
+    "intersection-observer": "^0.12.2",
+    "react": "^18.2.0",
+    "react-accessible-accordion": "^5.0.0",
+    "react-bootstrap": "^2.10.2",
+    "react-dom": "^18.2.0",
+    "react-icons": "^5.1.0",
+    "react-multi-carousel": "^2.8.5",
+    "react-router-dom": "^6.22.3",
+    "react-simple-typewriter": "^5.0.1",
+    "swiper": "^11.1.1",
+    "use-fit-text": "^2.4.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.66",
+    "@types/react-dom": "^18.2.22",
+    "@vitejs/plugin-react-swc": "^3.5.0",
+    "eslint": "^8.57.0",
+    "eslint-plugin-react": "^7.34.1",
+    "eslint-plugin-react-hooks": "^4.6.0",
+    "eslint-plugin-react-refresh": "^0.4.6",
+    "gh-pages": "^6.1.1",
+    "vite": "^5.2.12"
+  }
+}
