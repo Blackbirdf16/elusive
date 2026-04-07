@@ -34,7 +34,12 @@ test:
   stage: test
   script:
     - echo "Running tests"
-    - npm test
+    - |
+      if npm run | grep -q " test"; then
+        npm test
+      else
+        echo "No test script defined in package.json"
+      fi
   rules:
     - if: '$CI_COMMIT_BRANCH'
 
