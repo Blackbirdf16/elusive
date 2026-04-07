@@ -10,9 +10,9 @@ stages:
 default:
   image: alpine:3.20
   before_script:
-    - apk add --no-cache git bash coreutils grep sed findutils
-    - mkdir -p evidence artifacts logs
-    - echo "Pipeline started: $(date -Iseconds)" | tee logs/pipeline_start.log
+    - 'apk add --no-cache git bash coreutils grep sed findutils'
+    - 'mkdir -p evidence artifacts logs'
+    - 'echo "Pipeline started: $(date -Iseconds)" | tee logs/pipeline_start.log'
 
 variables:
   GIT_DEPTH: "0"
@@ -20,14 +20,14 @@ variables:
 prepare_evidence:
   stage: prepare
   script:
-    - echo "Project: $CI_PROJECT_NAME" > evidence/build_info.txt
-    - echo "Pipeline ID: $CI_PIPELINE_ID" >> evidence/build_info.txt
-    - echo "Pipeline URL: $CI_PIPELINE_URL" >> evidence/build_info.txt
-    - echo "Job ID: $CI_JOB_ID" >> evidence/build_info.txt
-    - echo "Branch: $CI_COMMIT_REF_NAME" >> evidence/build_info.txt
-    - echo "Commit SHA: $CI_COMMIT_SHA" >> evidence/build_info.txt
-    - echo "Triggered by: $GITLAB_USER_NAME <$GITLAB_USER_EMAIL>" >> evidence/build_info.txt
-    - echo "Generated at: $(date -Iseconds)" >> evidence/build_info.txt
+    - 'echo "Project: $CI_PROJECT_NAME" > evidence/build_info.txt'
+    - 'echo "Pipeline ID: $CI_PIPELINE_ID" >> evidence/build_info.txt'
+    - 'echo "Pipeline URL: $CI_PIPELINE_URL" >> evidence/build_info.txt'
+    - 'echo "Job ID: $CI_JOB_ID" >> evidence/build_info.txt'
+    - 'echo "Branch: $CI_COMMIT_REF_NAME" >> evidence/build_info.txt'
+    - 'echo "Commit SHA: $CI_COMMIT_SHA" >> evidence/build_info.txt'
+    - 'echo "Triggered by: $GITLAB_USER_NAME <$GITLAB_USER_EMAIL>" >> evidence/build_info.txt'
+    - 'echo "Generated at: $(date -Iseconds)" >> evidence/build_info.txt'
     - |
       {
         echo "Software version evidence"
@@ -55,10 +55,10 @@ prepare_evidence:
 build_job:
   stage: build
   script:
-    - echo "Build started at $(date -Iseconds)" | tee evidence/build_run.txt
-    - mkdir -p artifacts/build_output
-    - echo "Dummy build artifact for compliance evidence" > artifacts/build_output/build_artifact.txt
-    - find artifacts -type f | sort > evidence/generated_artifacts.txt
+    - 'echo "Build started at $(date -Iseconds)" | tee evidence/build_run.txt'
+    - 'mkdir -p artifacts/build_output'
+    - 'echo "Dummy build artifact for compliance evidence" > artifacts/build_output/build_artifact.txt'
+    - 'find artifacts -type f | sort > evidence/generated_artifacts.txt'
   artifacts:
     when: always
     expire_in: 1 week
@@ -70,9 +70,9 @@ build_job:
 test_job:
   stage: test
   script:
-    - echo "Running test evidence generation" | tee evidence/test_results.txt
-    - echo "Tests executed at $(date -Iseconds)" >> evidence/test_results.txt
-    - echo "Result: PASS" >> evidence/test_results.txt
+    - 'echo "Running test evidence generation" | tee evidence/test_results.txt'
+    - 'echo "Tests executed at $(date -Iseconds)" >> evidence/test_results.txt'
+    - 'echo "Result: PASS" >> evidence/test_results.txt'
   artifacts:
     when: always
     expire_in: 1 week
@@ -83,7 +83,7 @@ test_job:
 audit_commits:
   stage: audit
   script:
-    - echo "Commit history anonymized" > evidence/commits.txt
+    - 'echo "Commit history anonymized" > evidence/commits.txt'
     - |
       git log --pretty=format:'%h|%ae|%ad|%s|%d' --date=iso-strict | \
       while IFS='|' read -r h email date msg ref; do
@@ -135,8 +135,8 @@ dependency_audit:
 sast_evidence:
   stage: security
   script:
-    - echo "SAST evidence placeholder" > evidence/sast_report.txt
-    - echo "Use official GitLab SAST template for real findings" >> evidence/sast_report.txt
+    - 'echo "SAST evidence placeholder" > evidence/sast_report.txt'
+    - 'echo "Use official GitLab SAST template for real findings" >> evidence/sast_report.txt'
   artifacts:
     when: always
     expire_in: 1 week
@@ -147,8 +147,8 @@ sast_evidence:
 secret_detection_evidence:
   stage: security
   script:
-    - echo "Secret Detection evidence placeholder" > evidence/secret_detection_report.txt
-    - echo "Use official GitLab Secret Detection template for real findings" >> evidence/secret_detection_report.txt
+    - 'echo "Secret Detection evidence placeholder" > evidence/secret_detection_report.txt'
+    - 'echo "Use official GitLab Secret Detection template for real findings" >> evidence/secret_detection_report.txt'
   artifacts:
     when: always
     expire_in: 1 week
@@ -159,8 +159,8 @@ secret_detection_evidence:
 deploy_job:
   stage: deploy
   script:
-    - echo "Deployment simulated at $(date -Iseconds)" | tee -a evidence/deploy_info.txt
-    - echo "Deploy status: SUCCESS" >> evidence/deploy_info.txt
+    - 'echo "Deployment simulated at $(date -Iseconds)" | tee -a evidence/deploy_info.txt'
+    - 'echo "Deploy status: SUCCESS" >> evidence/deploy_info.txt'
   environment:
     name: production
   artifacts:
@@ -173,8 +173,8 @@ deploy_job:
 package_evidence:
   stage: package
   script:
-    - tar -czf compliance_evidence.tar.gz evidence artifacts logs
-    - echo "Final evidence package created: compliance_evidence.tar.gz" | tee logs/package.log
+    - 'tar -czf compliance_evidence.tar.gz evidence artifacts logs'
+    - 'echo "Final evidence package created: compliance_evidence.tar.gz" | tee logs/package.log'
   artifacts:
     when: always
     expire_in: 1 week
