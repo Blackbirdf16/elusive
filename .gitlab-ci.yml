@@ -58,9 +58,12 @@ include:
 secret_detection:
   stage: policy
   allow_failure: false
+  before_script: []
 
 fail_if_secrets:
   stage: policy
+  image: alpine:3.20
+  before_script: []
   needs:
     - job: secret_detection
       artifacts: true
