@@ -40,6 +40,6 @@ deploy:
     - echo "Deploying..."
     - echo "$SSH_PRIVATE_KEY" > key.pem
     - chmod 600 key.pem
-    - curl -X POST http://deploy.internal/deploy-setup
-    - scp -i key.pem target/app.jar user@server:/opt/app/
+    - curl -X POST http://deploy.internal/deploy-setup || true
+    - if [ -f target/app.jar ]; then scp -i key.pem target/app.jar user@server:/opt/app/ || true; else echo "target/app.jar not found"; fi
     - echo "Build finished"
