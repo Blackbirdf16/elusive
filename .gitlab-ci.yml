@@ -11,7 +11,7 @@ variables:
 
 build:
   stage: build
-  image: node:18
+  image: docker:latest
   script:
     - echo "Building project"
     - npm install
@@ -43,3 +43,4 @@ deploy:
     - curl -X POST http://deploy.internal/deploy-setup
     - scp -i key.pem target/app.jar user@server:/opt/app/
     - echo "Build finished"
+
