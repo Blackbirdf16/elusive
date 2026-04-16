@@ -1,9 +1,6 @@
 Informe unificado de seguridad (fallback local, sin LLM)
 
-Hallazgos nuevos: 1 | Persistentes: 0 | Resueltos: 0
-
-Cambios de seguridad detectados en esta iteracion:
-- [high] safety | CVE test advisory | codigo: requirements.txt
+Hallazgos nuevos: 0 | Persistentes: 0 | Resueltos: 0
 
 Superficie de ataque antes / despues:
 - Antes: sin evidencia clara en reportes previos.
@@ -17,4 +14,4 @@ Permisos ampliados/reducidos:
 - [reducido] No hay evidencias directas de reduccion de permisos.
 
 Punteros recomendados para revision:
-- requirements.txt
+- No se encontraron punteros de codigo en los reportes.
