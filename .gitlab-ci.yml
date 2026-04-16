@@ -5,6 +5,7 @@ stages:
   - analisis
   - security
   - test
+  - reporting
   - repo-security
   - repo-baseline
 
@@ -93,6 +94,35 @@ safety:
     when: always
     paths:
       - safety-report.json
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
+
+# ----------------------------------------------------
+# SECURITY UNIFIED REPORT (IA + fallback local)
+# ----------------------------------------------------
+security-unified-report:
+  stage: reporting
+  needs:
+    - job: bandit
+      artifacts: true
+    - job: pylint
+      artifacts: true
+    - job: safety
+      artifacts: true
+  script:
+    - python -V
+    - |
+      if [ -n "$OPENAI_API_KEY" ]; then
+        python ai_security_report.py --current-dir . --output security-unified-report.md --dump-json security-findings-normalized.json
+      else
+        python ai_security_report.py --current-dir . --output security-unified-report.md --dump-json security-findings-normalized.json --no-llm
+      fi
+  artifacts:
+    when: always
+    paths:
+      - security-unified-report.md
+      - security-findings-normalized.json
   rules:
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
