@@ -1,6 +1,9 @@
 Informe unificado de seguridad (fallback local, sin LLM)
 
-Hallazgos nuevos: 0 | Persistentes: 0 | Resueltos: 0
+Hallazgos nuevos: 0 | Persistentes: 0 | Resueltos: 1
+
+Mejoras respecto a baseline:
+- [resuelto] bandit | >> Issue: [B101:assert_used] Use of assert detected. file.py:42 Severity: Medium | codigo: file.py:42
 
 Superficie de ataque antes / despues:
 - Antes: sin evidencia clara en reportes previos.

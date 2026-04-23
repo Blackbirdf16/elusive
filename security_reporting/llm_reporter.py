@@ -8,12 +8,10 @@ from typing import List
 
 from .models import DeltaReport, SecurityChangeView
 
-import os
 
-api_key = os.environ["API_KEY"]
 
 class OpenAIReporter:
-    def __init__(self, model: str, base_url: str) -> None:
+    def __init__(self, api_key: str, model: str, base_url: str) -> None:
         self.api_key = api_key
         self.model = model
         self.base_url = base_url.rstrip("/")
