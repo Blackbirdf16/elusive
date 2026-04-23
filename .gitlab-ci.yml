@@ -4,7 +4,6 @@ include:
 stages:
   - analisis
   - security
-  - security-diff
   - test
   - reporting
   - repo-security
@@ -100,30 +99,6 @@ safety:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
 
 
-# ----------------------------------------------------
-# SECURITY DIFF (INSTALACIÓN Y PRUEBA DE OLLAMA)
-# ----------------------------------------------------
-security-diff:
-  stage: security-diff
-  image: ubuntu:22.04
-  before_script:
-    - apt-get update && apt-get install -y curl unzip
-  script:
-    - echo "Instalando Ollama..."
-    - curl -sSL https://ollama.com/install.sh | bash
-    - echo "Probando que Ollama funciona..."
-    - ollama --version
-    - echo "Generando un ejemplo de salida..."
-    - ollama generate nombre_del_modelo "Hola mundo desde GitLab CI" > prueba-ollama.txt
-    - cat prueba-ollama.txt
-  artifacts:
-    when: always
-    paths:
-      - prueba-ollama.txt
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
-
 
 # ----------------------------------------------------
 # SECURITY REPORT INPUTS (reportes del PR actual)
@@ -212,7 +187,7 @@ security-unified-report:
   script:
     - python -V
     - |
-      if [ -n "$OPENAI_API_KEY" ]; then
+      if [ -n "$API_KEY" ]; then
         python ai_security_report.py \
           --new-pr-dir reports/new_pr \
           --last-pr-dir reports/previous_pr \
