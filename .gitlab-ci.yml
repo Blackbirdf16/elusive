@@ -168,7 +168,6 @@ repo-baseline:
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
 
-
 security-report-inputs:
   stage: reporting
   needs:
@@ -183,12 +182,7 @@ security-report-inputs:
     - cp bandit-report.txt reports/new_pr/bandit-report.txt || true
     - cp pylint-report.txt reports/new_pr/pylint-report.txt || true
     - cp safety-report.json reports/new_pr/safety-report.json || true
-    - |
-      printf '%s\n' \
-'{' \
-'  "label": "baseline_main",' \
-"  \"pipeline_id\": \"${CI_PIPELINE_ID}\"" \
-'}' > reports/new_pr/context.json
+    - echo "{\"label\":\"baseline_main\",\"pipeline_id\":\"${CI_PIPELINE_ID}\"}" > reports/new_pr/context.json
   artifacts:
     paths:
       - reports/new_pr/
