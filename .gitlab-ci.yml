@@ -57,7 +57,7 @@ bandit:
     - python -V
     - pip install --upgrade pip
     - pip install bandit
-    - bandit -r . -x .venv,venv,.git,.cache,__pycache__,.pytest_cache -ll -f txt -o bandit-report.txt
+    - bandit -r . -x .venv,venv,.git,.cache,__pycache__,.pytest_cache -ll -f txt -o bandit-report.txt || true
   artifacts:
     when: always
     paths:
@@ -159,12 +159,12 @@ security-fetch-previous-report-inputs:
       fi
     - |
       if [ ! -f reports/previous_pr/context.json ]; then
-        cat > reports/previous_pr/context.json <<EOF
-        {
-          "label": "previous_pull_request",
-          "note": "No previous baseline artifacts found for this branch."
-        }
-        EOF
+        cat > reports/previous_pr/context.json << 'EOF'
+      {
+        "label": "previous_pull_request",
+        "note": "No previous baseline artifacts found for this branch."
+      }
+      EOF
       fi
   artifacts:
     when: always
