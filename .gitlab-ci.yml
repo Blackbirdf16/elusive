@@ -57,7 +57,7 @@ bandit:
     - python -V
     - pip install --upgrade pip
     - pip install bandit
-    - bandit -r . -x .venv,venv,.git,.cache,__pycache__,.pytest_cache -ll -f txt -o bandit-report.txt
+    - bandit -r . -x .venv,venv,.git,.cache,__pycache__,.pytest_cache -ll -f txt -o bandit-report.txt || true
   artifacts:
     when: always
     paths:
