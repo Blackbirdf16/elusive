@@ -166,12 +166,11 @@ security-fetch-previous-report-inputs:
       fi
     - |
       if [ ! -f reports/previous_pr/context.json ]; then
-        cat > reports/previous_pr/context.json <<EOF
-        {
-          "label": "previous_pull_request",
-          "note": "No previous baseline artifacts found for this branch."
-        }
-        EOF
+        printf '%s\n' \
+          '{' \
+          '  "label": "previous_pull_request",' \
+          '  "note": "No previous baseline artifacts found for this branch."' \
+          '}' > reports/previous_pr/context.json
       fi
   artifacts:
     when: always
