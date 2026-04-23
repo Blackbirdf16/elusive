@@ -145,26 +145,33 @@ security-fetch-previous-report-inputs:
     - apt-get update && apt-get install -y curl unzip
     - mkdir -p reports/previous_pr
     - BASE_BRANCH="${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-$CI_DEFAULT_BRANCH}"
+    - rm -f previous_reports.zip
     - |
-      curl --fail --silent --show-error \
+      if curl --location --fail --silent --show-error \
         --header "JOB-TOKEN: $CI_JOB_TOKEN" \
         "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/jobs/artifacts/${BASE_BRANCH}/download?job=security-report-inputs" \
-        -o previous_reports.zip || true
-    - |
-      if [ -f previous_reports.zip ]; then
-        unzip -o previous_reports.zip -d previous_reports_bundle
-        if [ -d previous_reports_bundle/reports/new_pr ]; then
-          cp -r previous_reports_bundle/reports/new_pr/. reports/previous_pr/ || true
+        -o previous_reports.zip; then
+        if unzip -tq previous_reports.zip >/dev/null 2>&1; then
+          unzip -o previous_reports.zip -d previous_reports_bundle >/dev/null
+          if [ -d previous_reports_bundle/reports/new_pr ]; then
+            cp -r previous_reports_bundle/reports/new_pr/. reports/previous_pr/
+          else
+            echo "Artefacto baseline descargado, pero no contiene reports/new_pr."
+          fi
+        else
+          echo "El artefacto baseline descargado no es un ZIP valido. Se usara baseline vacio."
         fi
+      else
+        echo "No se pudo descargar baseline previo para ${BASE_BRANCH}. Se usara baseline vacio."
       fi
     - |
       if [ ! -f reports/previous_pr/context.json ]; then
-        cat > reports/previous_pr/context.json << 'EOF'
-      {
-        "label": "previous_pull_request",
-        "note": "No previous baseline artifacts found for this branch."
-      }
-      EOF
+        cat > reports/previous_pr/context.json <<EOF
+        {
+          "label": "previous_pull_request",
+          "note": "No previous baseline artifacts found for this branch."
+        }
+        EOF
       fi
   artifacts:
     when: always
