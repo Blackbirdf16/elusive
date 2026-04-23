@@ -1,0 +1,20 @@
+{
+  "comparison_context": {
+    "baseline_label": "previous_pull_request",
+    "current_label": "new_pull_request"
+  },
+  "current": [],
+  "baseline": [],
+  "delta": {
+    "new": [],
+    "resolved": [],
+    "persistent": []
+  },
+  "security_change_view": {
+    "attack_surface_before": [],
+    "attack_surface_after": [],
+    "trust_boundaries_introduced": [],
+    "permissions_expanded": [],
+    "permissions_reduced": []
+  }
+}

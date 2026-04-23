@@ -15,8 +15,14 @@ class OpenAIReporter:
         self.model = model
         self.base_url = base_url.rstrip("/")
 
-    def generate_report(self, delta: DeltaReport, change_view: SecurityChangeView) -> str:
-        prompt = self._build_prompt(delta, change_view)
+    def generate_report(
+        self,
+        delta: DeltaReport,
+        change_view: SecurityChangeView,
+        baseline_label: str = "previous_pull_request",
+        current_label: str = "new_pull_request",
+    ) -> str:
+        prompt = self._build_prompt(delta, change_view, baseline_label=baseline_label, current_label=current_label)
         payload = {
             "model": self.model,
             "input": prompt,
@@ -54,8 +60,18 @@ class OpenAIReporter:
 
         raise RuntimeError("La API de IA respondio sin texto utilizable.")
 
-    def _build_prompt(self, delta: DeltaReport, change_view: SecurityChangeView) -> str:
+    def _build_prompt(
+        self,
+        delta: DeltaReport,
+        change_view: SecurityChangeView,
+        baseline_label: str,
+        current_label: str,
+    ) -> str:
         summary_payload = {
+            "comparison_context": {
+                "baseline_label": baseline_label,
+                "current_label": current_label,
+            },
             "new_count": len(delta.new),
             "persistent_count": len(delta.persistent),
             "resolved_count": len(delta.resolved),
@@ -66,6 +82,7 @@ class OpenAIReporter:
         }
         instructions = (
             "Eres un analista de seguridad DevSecOps.\n"
+            f"Compara exactamente dos conjuntos de reportes: '{baseline_label}' (anterior) vs '{current_label}' (nuevo).\n"
             "Genera un unico informe en espanol, en lenguaje natural, y con este formato:\n"
             "1) Resumen ejecutivo (maximo 8 lineas)\n"
             "2) Superficie de ataque antes/despues\n"

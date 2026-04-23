@@ -1,7 +1,7 @@
 import os
 import unittest
 
-from ai_security_report import SecurityReportAggregator
+from ai_security_report import OpenAIReporter, SecurityReportAggregator
 
 
 class AISecurityReportTests(unittest.TestCase):
@@ -129,6 +129,26 @@ class AISecurityReportTests(unittest.TestCase):
         self.assertIn("Superficie de ataque antes / despues", text)
         self.assertIn("Nuevas fronteras de confianza introducidas", text)
         self.assertIn("Permisos ampliados/reducidos", text)
+
+    def test_prompt_includes_comparison_labels(self) -> None:
+        current_dir = os.path.join(self.tmp_root, "case_prompt_current")
+        os.makedirs(current_dir, exist_ok=True)
+        with open(os.path.join(current_dir, "bandit-report.txt"), "w", encoding="utf-8") as handle:
+            handle.write("Public endpoint /api/test app.py:10 Severity: High\n")
+
+        current = self.aggregator.load_findings_from_dir(current_dir)
+        delta = self.aggregator.compute_delta(current=current, baseline=[])
+        view = self.aggregator.compute_security_change_view(current=current, baseline=[], delta=delta)
+
+        reporter = OpenAIReporter(api_key="x", model="gpt-5-mini", base_url="https://example.com/v1")
+        prompt = reporter._build_prompt(
+            delta,
+            view,
+            baseline_label="previous_pull_request",
+            current_label="new_pull_request",
+        )
+        self.assertIn("previous_pull_request", prompt)
+        self.assertIn("new_pull_request", prompt)
 
 
 if __name__ == "__main__":

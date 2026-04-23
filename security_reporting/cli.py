@@ -16,6 +16,8 @@ def main(argv: Optional[list[str]] = None) -> None:
     parser.add_argument("--baseline-dir", help="Directorio con reportes baseline para calcular cambios.")
     parser.add_argument("--new-pr-dir", help="Alias de --current-dir: reportes del nuevo pull request.")
     parser.add_argument("--last-pr-dir", help="Alias de --baseline-dir: reportes del ultimo pull request.")
+    parser.add_argument("--current-label", default="new_pull_request", help="Etiqueta del conjunto de reportes actuales.")
+    parser.add_argument("--baseline-label", default="previous_pull_request", help="Etiqueta del conjunto de reportes baseline.")
     parser.add_argument("--output", default="security-unified-report.md", help="Fichero de salida del informe.")
     parser.add_argument("--dump-json", help="Guarda el payload normalizado en JSON para auditoria.")
     parser.add_argument("--no-llm", action="store_true", help="Evita llamada a IA y genera informe local.")
@@ -34,6 +36,10 @@ def main(argv: Optional[list[str]] = None) -> None:
 
     if args.dump_json:
         payload = {
+            "comparison_context": {
+                "baseline_label": args.baseline_label,
+                "current_label": args.current_label,
+            },
             "current": [asdict(item) for item in current],
             "baseline": [asdict(item) for item in baseline],
             "delta": {
@@ -60,7 +66,12 @@ def main(argv: Optional[list[str]] = None) -> None:
         else:
             try:
                 reporter = OpenAIReporter(api_key=api_key, model=model, base_url=base_url)
-                report_text = reporter.generate_report(delta, change_view)
+                report_text = reporter.generate_report(
+                    delta,
+                    change_view,
+                    baseline_label=args.baseline_label,
+                    current_label=args.current_label,
+                )
             except RuntimeError:
                 report_text = (
                     "La llamada al modelo fallo. Se genera informe fallback local.\n\n"
