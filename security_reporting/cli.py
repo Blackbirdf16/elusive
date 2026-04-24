@@ -60,7 +60,7 @@ def main(argv: Optional[list[str]] = None) -> None:
         base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1").strip()
         if not api_key:
             report_text = (
-                "OPENAI_API_KEY no configurada. Se genera informe fallback local.\n\n"
+                "API_KEY no configurada. Se genera informe fallback local.\n\n"
                 + aggregator.build_fallback_report(delta)
             )
         else:
