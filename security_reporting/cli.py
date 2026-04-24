@@ -55,7 +55,7 @@ def main(argv: Optional[list[str]] = None) -> None:
     if args.no_llm:
         report_text = aggregator.build_fallback_report(delta)
     else:
-        api_key = os.getenv("OPENAI_API_KEY", "").strip()
+        api_key = os.getenv("API_KEY", "").strip()
         model = os.getenv("OPENAI_MODEL", "gpt-5-mini").strip()
         base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1").strip()
         if not api_key:
