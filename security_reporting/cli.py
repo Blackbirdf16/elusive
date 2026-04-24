@@ -72,9 +72,10 @@ def main(argv: Optional[list[str]] = None) -> None:
                     baseline_label=args.baseline_label,
                     current_label=args.current_label,
                 )
-            except RuntimeError:
+            except Exception as e:
                 report_text = (
-                    "La llamada al modelo fallo. Se genera informe fallback local.\n\n"
+                    f"ERROR LLM: {str(e)}\n\n"
+                    + "La llamada al modelo fallo. Se genera informe fallback local.\n\n"
                     + aggregator.build_fallback_report(delta)
                 )
 

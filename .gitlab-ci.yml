@@ -191,6 +191,7 @@ security-unified-report:
     - job: security-fetch-previous-report-inputs
       artifacts: true
   script:
+    - echo "DEBUG API_KEY length: ${#API_KEY}"
     - python -V
     - |
       if [ -n "$API_KEY" ]; then
