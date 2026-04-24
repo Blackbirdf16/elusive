@@ -72,12 +72,16 @@ def main(argv: Optional[list[str]] = None) -> None:
                     baseline_label=args.baseline_label,
                     current_label=args.current_label,
                 )
+            #except Exception as e:
+                #report_text = (
+                  #  f"ERROR LLM: {str(e)}\n\n"
+                  #  + "La llamada al modelo fallo. Se genera informe fallback local.\n\n"
+                   # + aggregator.build_fallback_report(delta)
+                #)
             except Exception as e:
-                report_text = (
-                    f"ERROR LLM: {str(e)}\n\n"
-                    + "La llamada al modelo fallo. Se genera informe fallback local.\n\n"
-                    + aggregator.build_fallback_report(delta)
-                )
+                import traceback
+                print("LLM ERROR RAW:", repr(e))
+                traceback.print_exc()
 
     with open(args.output, "w", encoding="utf-8") as handle:
         handle.write(report_text + "\n")
