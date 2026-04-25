@@ -4,17 +4,26 @@ import json
 import urllib.error
 import urllib.request
 from dataclasses import asdict
-from typing import List
+from typing import List, Optional
 
 from .models import DeltaReport, SecurityChangeView
 
 
 
-class OpenAIReporter:
-    def __init__(self, api_key: str, model: str, base_url: str) -> None:
+class OpenRouterReporter:
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        base_url: str,
+        app_url: Optional[str] = None,
+        app_name: Optional[str] = None,
+    ) -> None:
         self.api_key = api_key
         self.model = model
         self.base_url = base_url.rstrip("/")
+        self.app_url = app_url
+        self.app_name = app_name
 
     def generate_report(
         self,
@@ -26,28 +35,50 @@ class OpenAIReporter:
         prompt = self._build_prompt(delta, change_view, baseline_label=baseline_label, current_label=current_label)
         payload = {
             "model": self.model,
-            "input": prompt,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": prompt,
+                }
+            ],
         }
         data = json.dumps(payload).encode("utf-8")
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+        }
+        if self.app_url:
+            headers["HTTP-Referer"] = self.app_url
+        if self.app_name:
+            headers["X-Title"] = self.app_name
         request = urllib.request.Request(
-            url=f"{self.base_url}/responses",
+            url=f"{self.base_url}/chat/completions",
             data=data,
-            headers={
-                "Authorization": f"Bearer {self.api_key}",
-                "Content-Type": "application/json",
-            },
+            headers=headers,
             method="POST",
         )
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
                 raw = response.read().decode("utf-8")
                 body = json.loads(raw)
-        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, json.JSONDecodeError):
-            raise RuntimeError("No se pudo generar el informe con la API de IA.")
+        except urllib.error.HTTPError as exc:
+            response_text = ""
+            try:
+                response_text = exc.read().decode("utf-8", errors="replace")
+            except Exception:
+                response_text = ""
+            raise RuntimeError(
+                f"OpenRouter HTTP {exc.code}: {exc.reason}. Body: {response_text[:500]}"
+            )
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+            raise RuntimeError(f"No se pudo generar el informe con la API de IA: {exc}")
 
-        text = body.get("output_text")
-        if isinstance(text, str) and text.strip():
-            return text.strip()
+        choices = body.get("choices")
+        if isinstance(choices, list) and choices:
+            message = choices[0].get("message", {})
+            content = message.get("content")
+            if isinstance(content, str) and content.strip():
+                return content.strip()
 
         if isinstance(body.get("output"), list):
             chunks: List[str] = []
@@ -96,3 +127,7 @@ class OpenAIReporter:
             "No inventes datos que no esten en el JSON."
         )
         return f"{instructions}\n\nJSON_DE_ENTRADA:\n{json.dumps(summary_payload, ensure_ascii=False)}"
+
+
+# Backward compatibility name.
+OpenAIReporter = OpenRouterReporter

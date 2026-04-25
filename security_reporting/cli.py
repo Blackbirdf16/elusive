@@ -7,7 +7,15 @@ from dataclasses import asdict
 from typing import Optional
 
 from .aggregator import SecurityReportAggregator
-from .llm_reporter import OpenAIReporter
+from .llm_reporter import OpenRouterReporter
+
+
+def _read_first_env(*names: str) -> str:
+    for name in names:
+        value = os.getenv(name, "").strip()
+        if value:
+            return value
+    return ""
 
 
 def main(argv: Optional[list[str]] = None) -> None:
@@ -52,29 +60,38 @@ def main(argv: Optional[list[str]] = None) -> None:
         with open(args.dump_json, "w", encoding="utf-8") as handle:
             json.dump(payload, handle, ensure_ascii=False, indent=2)
 
+    report_text = ""
     if args.no_llm:
         report_text = aggregator.build_fallback_report(delta)
     else:
-        api_key = os.getenv("OPENAI_API_KEY", "").strip()
-        model = os.getenv("OPENAI_MODEL", "gpt-5-mini").strip()
-        base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1").strip()
+        api_key = _read_first_env("OPENROUTER_API_KEY", "OPENROUTER_KEY", "API_KEY", "OPENAI_API_KEY")
+        model = _read_first_env("OPENROUTER_MODEL", "MODEL", "OPENAI_MODEL") or "qwen/qwen3-32b:free"
+        base_url = _read_first_env("OPENROUTER_BASE_URL", "BASE_URL", "OPENAI_BASE_URL") or "https://openrouter.ai/api/v1"
+        app_url = _read_first_env("OPENROUTER_APP_URL")
+        app_name = _read_first_env("OPENROUTER_APP_NAME")
         if not api_key:
             report_text = (
-                "OPENAI_API_KEY no configurada. Se genera informe fallback local.\n\n"
+                "No se encontro API key (OPENROUTER_API_KEY/OPENROUTER_KEY/API_KEY). Se genera informe fallback local.\n\n"
                 + aggregator.build_fallback_report(delta)
             )
         else:
             try:
-                reporter = OpenAIReporter(api_key=api_key, model=model, base_url=base_url)
+                reporter = OpenRouterReporter(
+                    api_key=api_key,
+                    model=model,
+                    base_url=base_url,
+                    app_url=app_url or None,
+                    app_name=app_name or None,
+                )
                 report_text = reporter.generate_report(
                     delta,
                     change_view,
                     baseline_label=args.baseline_label,
                     current_label=args.current_label,
                 )
-            except RuntimeError:
+            except Exception as exc:
                 report_text = (
-                    "La llamada al modelo fallo. Se genera informe fallback local.\n\n"
+                    f"La llamada al modelo fallo ({exc}). Se genera informe fallback local.\n\n"
                     + aggregator.build_fallback_report(delta)
                 )
 

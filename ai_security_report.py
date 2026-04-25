@@ -4,6 +4,7 @@ from security_reporting import (
     DeltaReport,
     Finding,
     OpenAIReporter,
+    OpenRouterReporter,
     SecurityChangeView,
     SecurityReportAggregator,
 )
@@ -13,6 +14,7 @@ __all__ = [
     "DeltaReport",
     "Finding",
     "OpenAIReporter",
+    "OpenRouterReporter",
     "SecurityChangeView",
     "SecurityReportAggregator",
     "main",

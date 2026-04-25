@@ -3,10 +3,34 @@
     "baseline_label": "previous_pull_request",
     "current_label": "new_pull_request"
   },
-  "current": [],
+  "current": [
+    {
+      "tool": "safety",
+      "category": "sca",
+      "severity": "high",
+      "title": "CVE test advisory",
+      "description": "requests@2.19.0 12345",
+      "file_path": "requirements.txt",
+      "line": null,
+      "fingerprint": "38b69838a94a37bfbb0309de",
+      "evidence": "requests@2.19.0 12345"
+    }
+  ],
   "baseline": [],
   "delta": {
-    "new": [],
+    "new": [
+      {
+        "tool": "safety",
+        "category": "sca",
+        "severity": "high",
+        "title": "CVE test advisory",
+        "description": "requests@2.19.0 12345",
+        "file_path": "requirements.txt",
+        "line": null,
+        "fingerprint": "38b69838a94a37bfbb0309de",
+        "evidence": "requests@2.19.0 12345"
+      }
+    ],
     "resolved": [],
     "persistent": []
   },

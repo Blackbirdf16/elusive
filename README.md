@@ -86,14 +86,17 @@ Se ha anadido `ai_security_report.py` para consolidar reportes de herramientas d
 - `persistent` (persistentes)
 - `resolved` (resueltos)
 - Genera un informe unico con punteros a codigo (`archivo:linea`).
-- Si hay `OPENAI_API_KEY`, llama a la API para redactar el informe final.
+- Si hay `OPENROUTER_API_KEY` (o `API_KEY`), llama a la API para redactar el informe final.
 - Si no hay API key o falla la llamada, genera fallback local.
 
 ### Variables de entorno
 
-- `OPENAI_API_KEY`: API key para generar el informe con IA.
-- `OPENAI_MODEL`: opcional, por defecto `gpt-5-mini`.
-- `OPENAI_BASE_URL`: opcional, por defecto `https://api.openai.com/v1`.
+- `OPENROUTER_API_KEY`: API key para generar el informe con IA (recomendado).
+- `API_KEY`: alternativa compatible para CI.
+- `OPENROUTER_MODEL`: opcional, por defecto `openai/gpt-4.1-mini`.
+- `OPENROUTER_BASE_URL`: opcional, por defecto `https://openrouter.ai/api/v1`.
+- `OPENROUTER_APP_URL`: opcional, cabecera `HTTP-Referer`.
+- `OPENROUTER_APP_NAME`: opcional, cabecera `X-Title`.
 
 ### Ejecucion
 

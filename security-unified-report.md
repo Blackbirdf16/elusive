@@ -1,9 +1,11 @@
+No se encontro API key (OPENROUTER_API_KEY/OPENROUTER_KEY/API_KEY). Se genera informe fallback local.
+
 Informe unificado de seguridad (fallback local, sin LLM)
 
-Hallazgos nuevos: 0 | Persistentes: 0 | Resueltos: 1
+Hallazgos nuevos: 1 | Persistentes: 0 | Resueltos: 0
 
-Mejoras respecto a baseline:
-- [resuelto] bandit | >> Issue: [B101:assert_used] Use of assert detected. file.py:42 Severity: Medium | codigo: file.py:42
+Cambios de seguridad detectados en esta iteracion:
+- [high] safety | CVE test advisory | codigo: requirements.txt
 
 Superficie de ataque antes / despues:
 - Antes: sin evidencia clara en reportes previos.
@@ -17,4 +19,4 @@ Permisos ampliados/reducidos:
 - [reducido] No hay evidencias directas de reduccion de permisos.
 
 Punteros recomendados para revision:
-- No se encontraron punteros de codigo en los reportes.
+- requirements.txt

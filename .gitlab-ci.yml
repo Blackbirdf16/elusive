@@ -14,6 +14,8 @@ image: python:3.12-slim
 variables:
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
   SAST_STAGE: "security"
+  OPENROUTER_BASE_URL: "https://openrouter.ai/api/v1"
+  OPENROUTER_MODEL: "qwen/qwen3-32b:free"
 
 cache:
   paths:
@@ -118,16 +120,15 @@ security-report-inputs:
     - cp pylint-report.txt reports/new_pr/pylint-report.txt || true
     - cp safety-report.json reports/new_pr/safety-report.json || true
     - |
-      cat > reports/new_pr/context.json <<EOF
-      {
-        "label": "new_pull_request",
-        "pipeline_id": "${CI_PIPELINE_ID}",
-        "commit_sha": "${CI_COMMIT_SHA}",
-        "source": "${CI_PIPELINE_SOURCE}",
-        "merge_request_iid": "${CI_MERGE_REQUEST_IID:-}",
-        "target_branch": "${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-$CI_DEFAULT_BRANCH}"
-      }
-      EOF
+      printf '%s\n' \
+        '{' \
+        '  "label": "new_pull_request",' \
+        "  \"pipeline_id\": \"${CI_PIPELINE_ID}\"," \
+        "  \"commit_sha\": \"${CI_COMMIT_SHA}\"," \
+        "  \"source\": \"${CI_PIPELINE_SOURCE}\"," \
+        "  \"merge_request_iid\": \"${CI_MERGE_REQUEST_IID:-}\"," \
+        "  \"target_branch\": \"${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-$CI_DEFAULT_BRANCH}\"" \
+        '}' > reports/new_pr/context.json
   artifacts:
     when: always
     paths:
@@ -193,7 +194,7 @@ security-unified-report:
   script:
     - python -V
     - |
-      if [ -n "$API_KEY" ]; then
+      if [ -n "${OPENROUTER_API_KEY}${OPENROUTER_KEY}${API_KEY}" ]; then
         python ai_security_report.py \
           --new-pr-dir reports/new_pr \
           --last-pr-dir reports/previous_pr \
