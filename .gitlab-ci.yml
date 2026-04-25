@@ -192,16 +192,13 @@ security-unified-report:
     - job: security-fetch-previous-report-inputs
       artifacts: true
   script:
-    - |
-      set -e
-      echo "DEBUG API_KEY length: ${#API_KEY}"
-
-      if [ -n "$API_KEY" ]; then
-        echo "IA ON"
-      else
-        echo "IA OFF"
-      fi
     - python -V
+    - |
+      if [ -n "${OPENROUTER_API_KEY}${OPENROUTER_KEY}${API_KEY}" ]; then
+        echo "IA ON (OpenRouter)"
+      else
+        echo "IA OFF -> fallback local"
+      fi
     - |
       if [ -n "${OPENROUTER_API_KEY}${OPENROUTER_KEY}${API_KEY}" ]; then
         python ai_security_report.py \
