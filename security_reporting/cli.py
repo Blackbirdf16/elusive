@@ -64,14 +64,12 @@ def main(argv: Optional[list[str]] = None) -> None:
     if args.no_llm:
         report_text = aggregator.build_fallback_report(delta)
     else:
-        api_key = _read_first_env("OPENROUTER_API_KEY", "OPENROUTER_KEY", "API_KEY", "OPENAI_API_KEY")
-        model = _read_first_env("OPENROUTER_MODEL", "MODEL", "OPENAI_MODEL") or "qwen/qwen3-32b:free"
-        base_url = _read_first_env("OPENROUTER_BASE_URL", "BASE_URL", "OPENAI_BASE_URL") or "https://openrouter.ai/api/v1"
-        app_url = _read_first_env("OPENROUTER_APP_URL")
-        app_name = _read_first_env("OPENROUTER_APP_NAME")
+        api_key = os.getenv("API_KEY", "").strip()
+        model = os.getenv("OPENAI_MODEL", "gpt-5-mini").strip()
+        base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1").strip()
         if not api_key:
             report_text = (
-                "No se encontro API key (OPENROUTER_API_KEY/OPENROUTER_KEY/API_KEY). Se genera informe fallback local.\n\n"
+                "API_KEY no configurada. Se genera informe fallback local.\n\n"
                 + aggregator.build_fallback_report(delta)
             )
         else:
@@ -89,11 +87,16 @@ def main(argv: Optional[list[str]] = None) -> None:
                     baseline_label=args.baseline_label,
                     current_label=args.current_label,
                 )
-            except Exception as exc:
-                report_text = (
-                    f"La llamada al modelo fallo ({exc}). Se genera informe fallback local.\n\n"
-                    + aggregator.build_fallback_report(delta)
-                )
+            #except Exception as e:
+                #report_text = (
+                  #  f"ERROR LLM: {str(e)}\n\n"
+                  #  + "La llamada al modelo fallo. Se genera informe fallback local.\n\n"
+                   # + aggregator.build_fallback_report(delta)
+                #)
+            except Exception as e:
+                import traceback
+                print("LLM ERROR RAW:", repr(e))
+                traceback.print_exc()
 
     with open(args.output, "w", encoding="utf-8") as handle:
         handle.write(report_text + "\n")
