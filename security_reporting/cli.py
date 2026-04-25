@@ -65,7 +65,7 @@ def main(argv: Optional[list[str]] = None) -> None:
         report_text = aggregator.build_fallback_report(delta)
     else:
         api_key = _read_first_env("OPENROUTER_API_KEY", "OPENROUTER_KEY", "API_KEY", "OPENAI_API_KEY")
-        model = _read_first_env("OPENROUTER_MODEL", "MODEL", "OPENAI_MODEL") or "qwen/qwen3-32b:free"
+        model = _read_first_env("OPENROUTER_MODEL", "MODEL", "OPENAI_MODEL") or "openrouter/auto"
         base_url = _read_first_env("OPENROUTER_BASE_URL", "BASE_URL", "OPENAI_BASE_URL") or "https://openrouter.ai/api/v1"
         app_url = _read_first_env("OPENROUTER_APP_URL")
         app_name = _read_first_env("OPENROUTER_APP_NAME")

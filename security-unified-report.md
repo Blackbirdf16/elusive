@@ -2,10 +2,11 @@ No se encontro API key (OPENROUTER_API_KEY/OPENROUTER_KEY/API_KEY). Se genera in
 
 Informe unificado de seguridad (fallback local, sin LLM)
 
-Hallazgos nuevos: 1 | Persistentes: 1 | Resueltos: 1
+Hallazgos nuevos: 2 | Persistentes: 1 | Resueltos: 1
 
 Cambios de seguridad detectados en esta iteracion:
-- [medium] bandit | >> Issue: [B101:assert_used] Use of assert detected. file.py:42 Severity: Medium | codigo: file.py:42
+- [low] bandit | >> Issue: old issue legacy.py:8 Severity: Low | codigo: legacy.py:8
+- [high] bandit | >> Issue: weak cryptography crypto.py:10 Severity: High | codigo: crypto.py:10
 
 Mejoras respecto a baseline:
 - [resuelto] bandit | Public endpoint /api/test app.py:10 Severity: High | codigo: app.py:10
@@ -22,4 +23,5 @@ Permisos ampliados/reducidos:
 - [reducido] app.py:10 | Public endpoint /api/test app.py:10 Severity: High
 
 Punteros recomendados para revision:
-- file.py:42
+- legacy.py:8
+- crypto.py:10

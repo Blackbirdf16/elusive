@@ -33,8 +33,49 @@ class OpenRouterReporter:
         current_label: str = "new_pull_request",
     ) -> str:
         prompt = self._build_prompt(delta, change_view, baseline_label=baseline_label, current_label=current_label)
+        candidate_models = []
+        for candidate in (self.model, "openrouter/auto"):
+            if candidate and candidate not in candidate_models:
+                candidate_models.append(candidate)
+
+        last_error = "Unknown error"
+        body = None
+        for candidate_model in candidate_models:
+            try:
+                body = self._call_openrouter(prompt=prompt, model=candidate_model)
+                break
+            except RuntimeError as exc:
+                last_error = str(exc)
+                # Retry only on known model-availability issue.
+                if "No endpoints found" in last_error and candidate_model != "openrouter/auto":
+                    continue
+                raise
+
+        if body is None:
+            raise RuntimeError(last_error)
+
+        choices = body.get("choices")
+        if isinstance(choices, list) and choices:
+            message = choices[0].get("message", {})
+            content = message.get("content")
+            if isinstance(content, str) and content.strip():
+                return content.strip()
+
+        if isinstance(body.get("output"), list):
+            chunks: List[str] = []
+            for item in body["output"]:
+                for content in item.get("content", []):
+                    text_value = content.get("text")
+                    if text_value:
+                        chunks.append(text_value)
+            if chunks:
+                return "\n".join(chunks).strip()
+
+        raise RuntimeError("La API de IA respondio sin texto utilizable.")
+
+    def _call_openrouter(self, prompt: str, model: str) -> dict:
         payload = {
-            "model": self.model,
+            "model": model,
             "messages": [
                 {
                     "role": "user",
@@ -60,7 +101,7 @@ class OpenRouterReporter:
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
                 raw = response.read().decode("utf-8")
-                body = json.loads(raw)
+                return json.loads(raw)
         except urllib.error.HTTPError as exc:
             response_text = ""
             try:
@@ -72,25 +113,6 @@ class OpenRouterReporter:
             )
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
             raise RuntimeError(f"No se pudo generar el informe con la API de IA: {exc}")
-
-        choices = body.get("choices")
-        if isinstance(choices, list) and choices:
-            message = choices[0].get("message", {})
-            content = message.get("content")
-            if isinstance(content, str) and content.strip():
-                return content.strip()
-
-        if isinstance(body.get("output"), list):
-            chunks: List[str] = []
-            for item in body["output"]:
-                for content in item.get("content", []):
-                    text_value = content.get("text")
-                    if text_value:
-                        chunks.append(text_value)
-            if chunks:
-                return "\n".join(chunks).strip()
-
-        raise RuntimeError("La API de IA respondio sin texto utilizable.")
 
     def _build_prompt(
         self,

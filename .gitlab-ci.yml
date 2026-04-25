@@ -15,7 +15,7 @@ variables:
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
   SAST_STAGE: "security"
   OPENROUTER_BASE_URL: "https://openrouter.ai/api/v1"
-  OPENROUTER_MODEL: "qwen/qwen3-32b:free"
+  OPENROUTER_MODEL: "openrouter/auto"
 
 cache:
   paths:
