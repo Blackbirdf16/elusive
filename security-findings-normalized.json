@@ -1,0 +1,44 @@
+{
+  "comparison_context": {
+    "baseline_label": "previous_pull_request",
+    "current_label": "new_pull_request"
+  },
+  "current": [
+    {
+      "tool": "safety",
+      "category": "sca",
+      "severity": "high",
+      "title": "CVE test advisory",
+      "description": "requests@2.19.0 12345",
+      "file_path": "requirements.txt",
+      "line": null,
+      "fingerprint": "38b69838a94a37bfbb0309de",
+      "evidence": "requests@2.19.0 12345"
+    }
+  ],
+  "baseline": [],
+  "delta": {
+    "new": [
+      {
+        "tool": "safety",
+        "category": "sca",
+        "severity": "high",
+        "title": "CVE test advisory",
+        "description": "requests@2.19.0 12345",
+        "file_path": "requirements.txt",
+        "line": null,
+        "fingerprint": "38b69838a94a37bfbb0309de",
+        "evidence": "requests@2.19.0 12345"
+      }
+    ],
+    "resolved": [],
+    "persistent": []
+  },
+  "security_change_view": {
+    "attack_surface_before": [],
+    "attack_surface_after": [],
+    "trust_boundaries_introduced": [],
+    "permissions_expanded": [],
+    "permissions_reduced": []
+  }
+}

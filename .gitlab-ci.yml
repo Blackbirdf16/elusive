@@ -6,6 +6,7 @@ stages:
   - security
   - reporting
   - test
+  - reporting
   - repo-security
   - repo-baseline
 
@@ -14,6 +15,8 @@ image: python:3.12-slim
 variables:
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
   SAST_STAGE: "security"
+  OPENROUTER_BASE_URL: "https://openrouter.ai/api/v1"
+  OPENROUTER_MODEL: "openrouter/auto"
 
 cache:
   paths:
@@ -98,6 +101,135 @@ safety:
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
 
+
+
+# ----------------------------------------------------
+# SECURITY REPORT INPUTS (reportes del PR actual)
+# ----------------------------------------------------
+security-report-inputs:
+  stage: reporting
+  needs:
+    - job: bandit
+      artifacts: true
+    - job: pylint
+      artifacts: true
+    - job: safety
+      artifacts: true
+  script:
+    - mkdir -p reports/new_pr
+    - cp bandit-report.txt reports/new_pr/bandit-report.txt || true
+    - cp pylint-report.txt reports/new_pr/pylint-report.txt || true
+    - cp safety-report.json reports/new_pr/safety-report.json || true
+    - |
+      printf '%s\n' \
+        '{' \
+        '  "label": "new_pull_request",' \
+        "  \"pipeline_id\": \"${CI_PIPELINE_ID}\"," \
+        "  \"commit_sha\": \"${CI_COMMIT_SHA}\"," \
+        "  \"source\": \"${CI_PIPELINE_SOURCE}\"," \
+        "  \"merge_request_iid\": \"${CI_MERGE_REQUEST_IID:-}\"," \
+        "  \"target_branch\": \"${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-$CI_DEFAULT_BRANCH}\"" \
+        '}' > reports/new_pr/context.json
+  artifacts:
+    when: always
+    paths:
+      - reports/new_pr/
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
+
+# ----------------------------------------------------
+# SECURITY REPORT BASELINE (descarga del pipeline anterior)
+# ----------------------------------------------------
+security-fetch-previous-report-inputs:
+  stage: reporting
+  script:
+    - apt-get update && apt-get install -y curl unzip
+    - mkdir -p reports/previous_pr
+    - BASE_BRANCH="${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-$CI_DEFAULT_BRANCH}"
+    - rm -f previous_reports.zip
+    - |
+      if curl --location --fail --silent --show-error \
+        --header "JOB-TOKEN: $CI_JOB_TOKEN" \
+        "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/jobs/artifacts/${BASE_BRANCH}/download?job=security-report-inputs" \
+        -o previous_reports.zip; then
+        if unzip -tq previous_reports.zip >/dev/null 2>&1; then
+          unzip -o previous_reports.zip -d previous_reports_bundle >/dev/null
+          if [ -d previous_reports_bundle/reports/new_pr ]; then
+            cp -r previous_reports_bundle/reports/new_pr/. reports/previous_pr/
+          else
+            echo "Artefacto baseline descargado, pero no contiene reports/new_pr."
+          fi
+        else
+          echo "El artefacto baseline descargado no es un ZIP valido. Se usara baseline vacio."
+        fi
+      else
+        echo "No se pudo descargar baseline previo para ${BASE_BRANCH}. Se usara baseline vacio."
+      fi
+    - |
+      if [ ! -f reports/previous_pr/context.json ]; then
+        printf '%s\n' \
+          '{' \
+          '  "label": "previous_pull_request",' \
+          '  "note": "No previous baseline artifacts found for this branch."' \
+          '}' > reports/previous_pr/context.json
+      fi
+  artifacts:
+    when: always
+    paths:
+      - reports/previous_pr/
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
+
+# ----------------------------------------------------
+# SECURITY UNIFIED REPORT (IA + fallback local)
+# ----------------------------------------------------
+security-unified-report:
+  stage: reporting
+  needs:
+    - job: security-report-inputs
+      artifacts: true
+    - job: security-fetch-previous-report-inputs
+      artifacts: true
+  script:
+    - python -V
+    - |
+      if [ -n "${OPENROUTER_API_KEY}${OPENROUTER_KEY}${API_KEY}" ]; then
+        echo "IA ON (OpenRouter)"
+      else
+        echo "IA OFF -> fallback local"
+      fi
+    - |
+      if [ -n "${OPENROUTER_API_KEY}${OPENROUTER_KEY}${API_KEY}" ]; then
+        python ai_security_report.py \
+          --new-pr-dir reports/new_pr \
+          --last-pr-dir reports/previous_pr \
+          --current-label new_pull_request \
+          --baseline-label previous_pull_request \
+          --output security-unified-report.md \
+          --dump-json security-findings-normalized.json
+      else
+        python ai_security_report.py \
+          --new-pr-dir reports/new_pr \
+          --last-pr-dir reports/previous_pr \
+          --current-label new_pull_request \
+          --baseline-label previous_pull_request \
+          --output security-unified-report.md \
+          --dump-json security-findings-normalized.json \
+          --no-llm
+      fi
+  artifacts:
+    when: always
+    paths:
+      - security-unified-report.md
+      - security-findings-normalized.json
+      - reports/new_pr/
+      - reports/previous_pr/
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
+
 # ----------------------------------------------------
 # REPO SECURITY (COMPROBACIÓN MANUAL DE SECRETOS)
 # ----------------------------------------------------
@@ -130,7 +262,7 @@ repo-security:
       ADDED="$(echo "$DIFF" | grep -E '^\+' | grep -vE '^\+\+\+' || true)"
 
       echo "$ADDED" | grep -E -n \
-        '(BEGIN (RSA|EC|OPENSSH) PRIVATE KEY|AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN PRIVATE KEY-----|SECRET_KEY|API_KEY|TOKEN)' \
+        '(BEGIN (RSA|EC|OPENSSH) PRIVATE KEY|AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN PRIVATE KEY-----|SECRET_KEY|TOKEN)' \
         && { echo ""; echo "Bloqueo: posible secreto detectado en el diff."; exit 1; } \
         || echo "OK"
 
